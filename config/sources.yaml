@@ -153,3 +153,27 @@ sources:
     category: "C2_JOBS"
     weight: 1.0
     enabled: true
+
+  - name: "Khmer Online Jobs (Programming)"
+    type: "html_links"
+    url: "https://www.khmeronlinejobs.com/category/20-computer-programming"
+    link_selector: "a[href^='/job/']"
+    category: "C2_JOBS"
+    weight: 1.0
+    enabled: true
+
+  - name: "Khmer Online Jobs (General)"
+    type: "html_links"
+    url: "https://www.khmeronlinejobs.com/category/18-computer-general"
+    link_selector: "a[href^='/job/']"
+    category: "C2_JOBS"
+    weight: 1.0
+    enabled: true
+
+  - name: "Khmer Online Jobs (Networking)"
+    type: "html_links"
+    url: "https://www.khmeronlinejobs.com/category/19-computer-networking"
+    link_selector: "a[href^='/job/']"
+    category: "C2_JOBS"
+    weight: 1.0
+    enabled: true
