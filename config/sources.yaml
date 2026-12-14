@@ -177,3 +177,11 @@ sources:
     category: "C2_JOBS"
     weight: 1.0
     enabled: true
+
+  - name: "CamHR Jobs"
+    type: "camhr"
+    url: "https://www.camhr.com/a/job"
+    pages: 3
+    category: "C2_JOBS"
+    weight: 1.0
+    enabled: true
