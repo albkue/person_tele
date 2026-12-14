@@ -45,8 +45,10 @@ def run(slot: str | None, dry_run: bool) -> None:
                 level = logging.ERROR if streak >= ALERT_AFTER else logging.WARNING
                 log.log(level, "source %s failed (%d in a row): %r", s["name"], streak, e)
 
-        weights = {s["name"]: s.get("weight", 1.0) for s in cfg["sources"]}
-        selected = select(db.undelivered(), cfg["categories"], weights,
+        weights = {s["name"]: s.get("weight", 1.0) for s in sources}
+        # drop backlog from sources since removed/disabled
+        backlog = [r for r in db.undelivered() if r["source_name"] in weights]
+        selected = select(backlog, cfg["categories"], weights,
                           cfg["digest"]["max_total_items"])
         header = f"<b>{slot.title()} digest</b> · {now:%a %d %b %H:%M} · {len(selected)} items"
         messages = build_messages(selected, cfg["categories"], header) if selected else []

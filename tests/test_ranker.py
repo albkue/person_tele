@@ -26,3 +26,11 @@ def test_category_cap_total_cap_and_weight():
     assert len(select(rows, CATS, {}, 15, NOW)) == 2
     rows = [row(1, "A", "go", src="low"), row(2, "B", "x", src="high")]
     assert [r["id"] for r in select(rows, CATS, {"high": 5.0}, 1, NOW)] == [2]
+
+
+def test_boost_ranks_but_never_requires():
+    cats = {"J": {"max_items": 5, "include_keywords": ["developer"], "exclude_keywords": ["senior"],
+                  "boost_keywords": ["intern"]}}
+    rows = [row(1, "J", "Developer"), row(2, "J", "Developer intern"), row(3, "J", "Senior developer"),
+            row(4, "J", "Accountant intern")]
+    assert [r["id"] for r in select(rows, cats, {}, 15, NOW)] == [2, 1]

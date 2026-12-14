@@ -18,7 +18,7 @@ def _recency(published_at: str | None, now: datetime) -> float:
 
 def select(rows: list[dict], categories: dict, weights: dict, max_total: int,
            now: datetime | None = None) -> list[dict]:
-    """Filter by keyword rules, score, cap per category then overall.
+    """Filter by keyword rules (include = any required, exclude = none allowed, boost = score only), score, cap per category then overall.
 
     Score = (recency + keyword_hits) * source_weight. Result is grouped by
     category in config order, best first within each.
@@ -36,6 +36,7 @@ def select(rows: list[dict], categories: dict, weights: dict, max_total: int,
         hits = _hits(text, include)
         if include and not hits:
             continue
+        hits += _hits(text, rule.get("boost_keywords", []))  # score only, never required
         score = (_recency(r.get("published_at"), now) + hits) * weights.get(r["source_name"], 1.0)
         by_cat[r["category"]].append({**r, "score": score})
 

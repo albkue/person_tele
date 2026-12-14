@@ -10,15 +10,14 @@ categories:
     include_keywords: ["backend", "distributed", "database", "kafka", "go", "python", "architecture", "postgres", "sqlite"]
     exclude_keywords: ["crypto", "nft", "sponsored"]
   C2_JOBS:
-    label: "Jobs & Internships"
-    max_items: 6
-    include_keywords: ["backend", "intern", "junior", "remote", "phnom penh", "data"]
-    exclude_keywords: ["senior staff", "director", "10+ years"]
-  C3_KH:
-    label: "Cambodia News"
-    max_items: 6
-    include_keywords: []
-    exclude_keywords: []
+    label: "Local Jobs & Internships (Cambodia)"
+    max_items: 10
+    # must look like a tech role...
+    include_keywords: ["software", "developer", "backend", "back-end", "programmer", "devops", "full-stack", "fullstack", "python", "java", "golang", "node", "laravel", "php", "qa", "tester", "information technology", "it", "ict", "system administrator", "database", "mobile app"]
+    # ...and must not be senior (titles here bundle roles, so manager/lead are NOT excluded)
+    exclude_keywords: ["senior", "director", "chief", "principal", "architect"]
+    # entry/intern signals only raise the score
+    boost_keywords: ["intern", "internship", "junior", "entry level", "entry-level", "fresh graduate", "fresher", "graduate", "trainee"]
 
 sources:
   - name: "Hacker News Best"
@@ -39,20 +38,6 @@ sources:
     type: "rss"
     url: "https://blog.cloudflare.com/rss/"
     category: "C1_TECH"
-    weight: 1.0
-    enabled: true
-
-  - name: "HN Who is Hiring"
-    type: "json_api"
-    url: "https://hacker-news.firebaseio.com/v0/jobstories.json"
-    category: "C2_JOBS"
-    weight: 1.1
-    enabled: true
-
-  - name: "Khmer Times"
-    type: "rss"
-    url: "https://www.khmertimeskh.com/feed/"
-    category: "C3_KH"
     weight: 1.0
     enabled: true
 
@@ -91,23 +76,9 @@ sources:
     weight: 0.9
     enabled: true
 
-  - name: "WWR Back-End Jobs"
+  - name: "BongThom Jobs"
     type: "rss"
-    url: "https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss"
+    url: "https://bongthom.com/rss.xml"
     category: "C2_JOBS"
-    weight: 1.1
-    enabled: true
-
-  - name: "WWR Programming Jobs"
-    type: "rss"
-    url: "https://weworkremotely.com/categories/remote-programming-jobs.rss"
-    category: "C2_JOBS"
-    weight: 1.0
-    enabled: true
-
-  - name: "Cambodianews (CamboJA)"
-    type: "rss"
-    url: "https://www.cambojanews.com/feed"
-    category: "C3_KH"
-    weight: 1.0
+    weight: 1.2
     enabled: true
