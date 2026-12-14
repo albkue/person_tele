@@ -129,3 +129,19 @@ sources:
     category: "C3_TECHNEWS"
     weight: 1.0
     enabled: true
+
+  - name: "Smart Axiata Careers"
+    type: "html_links"
+    url: "https://www.smart.com.kh/careers"
+    link_selector: "a[href^='/careers/']"
+    title_cut: "\\s*[✨🔥]"
+    category: "C2_JOBS"
+    weight: 1.2
+    enabled: true
+
+  - name: "Cellcard Careers (Telegram)"
+    type: "telegram_channel"
+    url: "https://t.me/s/careersatcellcard"
+    category: "C2_JOBS"
+    weight: 1.1
+    enabled: true
