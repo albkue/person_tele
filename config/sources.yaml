@@ -145,3 +145,11 @@ sources:
     category: "C2_JOBS"
     weight: 1.1
     enabled: true
+
+  - name: "JobNet IT Jobs"
+    type: "html_links"
+    url: "https://www.jobnet.com.kh/jobs/it-hardware-software/c-17"
+    link_selector: "a[href^='/job/']"
+    category: "C2_JOBS"
+    weight: 1.0
+    enabled: true
