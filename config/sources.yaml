@@ -7,7 +7,7 @@ categories:
   C1_TECH:
     label: "Tech & Engineering"
     max_items: 8
-    include_keywords: ["backend", "distributed", "database", "kafka", "go", "python", "architecture", "postgres", "sqlite"]
+    include_keywords: ["backend", "distributed", "database", "kafka", "go", "python", "architecture", "postgres", "sqlite", "data engineering", "etl", "spark", "airflow", "dbt", "data pipeline", "data warehouse", "lakehouse"]
     exclude_keywords: ["crypto", "nft", "sponsored"]
   C3_TECHNEWS:
     label: "Tech News"
@@ -18,7 +18,7 @@ categories:
     label: "Local Jobs & Internships (Cambodia)"
     max_items: 10
     # must look like a tech role...
-    include_keywords: ["software", "developer", "backend", "back-end", "programmer", "devops", "full-stack", "fullstack", "python", "java", "golang", "node", "laravel", "php", "qa", "tester", "information technology", "it", "ict", "system administrator", "database", "mobile app"]
+    include_keywords: ["software", "developer", "backend", "back-end", "programmer", "devops", "full-stack", "fullstack", "python", "java", "golang", "node", "laravel", "php", "qa", "tester", "information technology", "it", "ict", "system administrator", "database", "mobile app", "data engineer", "data engineering", "etl", "data pipeline", "big data", "sql", "spark", "airflow"]
     # ...and must not be senior (titles here bundle roles, so manager/lead are NOT excluded)
     exclude_keywords: ["senior", "director", "chief", "principal", "architect"]
     # entry/intern signals only raise the score
