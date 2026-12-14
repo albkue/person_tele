@@ -1,22 +1,22 @@
 digest:
   timezone: "Asia/Phnom_Penh"
-  max_total_items: 15
+  max_total_items: 20
   retention_days: 90
 
 categories:
   C1_TECH:
     label: "Tech & Engineering"
-    max_items: 6
+    max_items: 8
     include_keywords: ["backend", "distributed", "database", "kafka", "go", "python", "architecture", "postgres", "sqlite"]
     exclude_keywords: ["crypto", "nft", "sponsored"]
   C2_JOBS:
     label: "Jobs & Internships"
-    max_items: 5
+    max_items: 6
     include_keywords: ["backend", "intern", "junior", "remote", "phnom penh", "data"]
     exclude_keywords: ["senior staff", "director", "10+ years"]
   C3_KH:
     label: "Cambodia News"
-    max_items: 4
+    max_items: 6
     include_keywords: []
     exclude_keywords: []
 
@@ -52,6 +52,62 @@ sources:
   - name: "Khmer Times"
     type: "rss"
     url: "https://www.khmertimeskh.com/feed/"
+    category: "C3_KH"
+    weight: 1.0
+    enabled: true
+
+  - name: "InfoQ"
+    type: "rss"
+    url: "https://www.infoq.com/feed/"
+    category: "C1_TECH"
+    weight: 1.0
+    enabled: true
+
+  - name: "GitHub Blog"
+    type: "rss"
+    url: "https://github.blog/feed/"
+    category: "C1_TECH"
+    weight: 1.0
+    enabled: true
+
+  - name: "Netflix Tech Blog"
+    type: "rss"
+    url: "https://netflixtechblog.com/feed"
+    category: "C1_TECH"
+    weight: 1.0
+    enabled: true
+
+  - name: "Meta Engineering"
+    type: "rss"
+    url: "https://engineering.fb.com/feed/"
+    category: "C1_TECH"
+    weight: 1.0
+    enabled: true
+
+  - name: "Stack Overflow Blog"
+    type: "rss"
+    url: "https://stackoverflow.blog/feed/"
+    category: "C1_TECH"
+    weight: 0.9
+    enabled: true
+
+  - name: "WWR Back-End Jobs"
+    type: "rss"
+    url: "https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss"
+    category: "C2_JOBS"
+    weight: 1.1
+    enabled: true
+
+  - name: "WWR Programming Jobs"
+    type: "rss"
+    url: "https://weworkremotely.com/categories/remote-programming-jobs.rss"
+    category: "C2_JOBS"
+    weight: 1.0
+    enabled: true
+
+  - name: "Cambodianews (CamboJA)"
+    type: "rss"
+    url: "https://www.cambojanews.com/feed"
     category: "C3_KH"
     weight: 1.0
     enabled: true

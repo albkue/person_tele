@@ -1,5 +1,6 @@
 import argparse
 import logging
+import sys
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -68,6 +69,7 @@ def run(slot: str | None, dry_run: bool) -> None:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows console is cp1252
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     ap = argparse.ArgumentParser()
