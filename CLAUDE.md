@@ -18,7 +18,7 @@ Source of truth for scope: `news_digest_requirements.md` and `tech_stack_and_arc
 - `src/main.py` orchestrator. Per-source try/except: one failing source never aborts the run.
 - `src/ingestion/` fetchers (`rss`, `json_api`), `base.py` has `Item`, `make_item`, `with_retry`.
 - `src/processing/` `normalize.py` (URL canonicalize, hash, UTC), `ranker.py` (filter, score, caps).
-- `src/delivery/` `formatter.py` (HTML escape, <=4096 split), `telegram.py` (Bot API).
+- `src/delivery/` `formatter.py` (one message per category, one line per item, collapsed "More" blockquote, HTML escape), `telegram.py` (Bot API).
 - `src/storage.py` SQLite: `items`, `source_health`, `run_logs`.
 - `config/sources.yaml` sources, keywords, weights, caps. Add a source here only, no code change.
 
@@ -41,6 +41,12 @@ git checkout --orphan state; git rm -rf .; git commit --allow-empty -m init; git
 ```
 
 Then add repo secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Cron is in UTC (00:00, 10:30).
+
+## Digest rules
+
+- Only items posted within `digest.max_age_hours` (14h) are sent; date-only sources override per source.
+- 10 shown items (round-robin over categories) + up to `more_per_category` collapsed under "More". Jobs first in the morning slot (`priority_slot`).
+- Link previews off (`link_preview_options.is_disabled`).
 
 ## Not built yet (v1 gaps / v2)
 

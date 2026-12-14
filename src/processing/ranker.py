@@ -18,14 +18,16 @@ def _recency(published_at: str | None, now: datetime) -> float:
 
 def select(rows: list[dict], categories: dict, weights: dict, max_total: int,
            now: datetime | None = None, max_age_hours: float | None = None,
-           source_age: dict | None = None) -> list[dict]:
+           source_age: dict | None = None, more_per_category: int = 0) -> list[dict]:
     """Filter by keyword rules (include = any required, exclude = none allowed, boost = score only), score, cap per category then overall.
 
     Items older than max_age_hours (per-source override in source_age) are dropped;
     age uses published_at, else first-seen fetched_at.
 
-    Score = (recency + keyword_hits) * source_weight. Result is grouped by
-    category in config order, best first within each.
+    Score = (recency + keyword_hits) * source_weight. At most max_total items are "shown"
+    (round-robin across categories, capped by each category's max_items); up to
+    more_per_category further items per category come back with more=True.
+    Result is grouped by category in config order, shown first, best first within each.
     """
     now = now or datetime.now(timezone.utc)
     by_cat: dict[str, list[dict]] = {c: [] for c in categories}
@@ -49,13 +51,23 @@ def select(rows: list[dict], categories: dict, weights: dict, max_total: int,
         score = (_recency(ts, now) + hits) * weights.get(r["source_name"], 1.0)
         by_cat[r["category"]].append({**r, "score": score})
 
-    picked: list[dict] = []
-    for cat, items in by_cat.items():
+    for items in by_cat.values():
         items.sort(key=lambda x: x["score"], reverse=True)
-        picked += items[: categories[cat].get("max_items", max_total)]
 
-    if len(picked) > max_total:
-        keep = {id(x) for x in sorted(picked, key=lambda x: x["score"], reverse=True)[:max_total]}
-        picked = [x for x in picked if id(x) in keep]
-    order = {c: i for i, c in enumerate(categories)}
-    return sorted(picked, key=lambda x: (order[x["category"]], -x["score"]))
+    # Round-robin so every category gets visible slots (scores are not comparable across categories).
+    shown: dict[str, list[dict]] = {c: [] for c in categories}
+    total, progressed = 0, True
+    while total < max_total and progressed:
+        progressed = False
+        for cat, items in by_cat.items():
+            n = len(shown[cat])
+            if total < max_total and n < categories[cat].get("max_items", max_total) and n < len(items):
+                shown[cat].append(items[n])
+                total += 1
+                progressed = True
+
+    out: list[dict] = []
+    for cat, items in by_cat.items():
+        out += [{**x, "more": False} for x in shown[cat]]
+        out += [{**x, "more": True} for x in items[len(shown[cat]):][:more_per_category]]
+    return out

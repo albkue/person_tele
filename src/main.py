@@ -52,9 +52,13 @@ def run(slot: str | None, dry_run: bool) -> None:
         source_age = {s["name"]: s["max_age_hours"] for s in sources if "max_age_hours" in s}
         max_age = cfg["digest"]["max_age_hours"]
         selected = select(backlog, cfg["categories"], weights, cfg["digest"]["max_total_items"],
-                          max_age_hours=max_age, source_age=source_age)
-        header = f"<b>{slot.title()} digest</b> · {now:%a %d %b %H:%M} · {len(selected)} new items"
-        messages = build_messages(selected, cfg["categories"], header, tz) if selected else []
+                          max_age_hours=max_age, source_age=source_age,
+                          more_per_category=cfg["digest"]["more_per_category"])
+        # category whose priority_slot matches this slot goes first (jobs in the morning)
+        order = sorted(cfg["categories"], key=lambda c: cfg["categories"][c].get("priority_slot") != slot)
+        header = f"<b>{slot.title()} digest</b> · {now:%a %d %b %H:%M} · {sum(not r['more'] for r in selected)} top + {sum(r['more'] for r in selected)} more"
+        messages = build_messages(selected, cfg["categories"], header, tz, order,
+                                  cfg["digest"]["summary_items"], now) if selected else []
 
         sent = 0
         for text, ids in messages:

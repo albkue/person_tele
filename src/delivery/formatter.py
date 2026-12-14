@@ -1,50 +1,75 @@
-from datetime import datetime
+import re
+from datetime import datetime, timezone
 from html import escape
 from zoneinfo import ZoneInfo
 
 TG_LIMIT = 4096
-SNIPPET = 160
+TITLE_MAX = 120
+SUMMARY_MAX = 140
+PPH = ZoneInfo("Asia/Phnom_Penh")
 
 
-def _posted(r: dict, tz: ZoneInfo) -> str:
+def _one_sentence(text: str) -> str:
+    first = re.split(r"(?<=[.!?])\s", text.strip(), maxsplit=1)[0]
+    return first if len(first) <= SUMMARY_MAX else first[: SUMMARY_MAX - 1].rstrip() + "…"
+
+
+def _when(r: dict, tz: ZoneInfo, now: datetime) -> str:
+    """Posted time proof: HH:MM today, 'DD Mon HH:MM' otherwise, date only if the source has no time."""
     if not r.get("published_at"):
         return ""
     t = datetime.fromisoformat(r["published_at"]).astimezone(tz)
-    date_only = t.hour == 0 and t.minute == 0  # some sources only give a day
-    return f" · posted {t:%d %b}" + ("" if date_only else f" {t:%H:%M}")
+    if t.hour == 0 and t.minute == 0:
+        return f"{t:%d %b}"
+    return f"{t:%H:%M}" if t.date() == now.astimezone(tz).date() else f"{t:%d %b %H:%M}"
 
 
-def _item_html(r: dict, tz: ZoneInfo) -> str:
-    line = f'• <a href="{escape(r["canonical_url"], quote=True)}">{escape(r["title"][:200])}</a>'
-    if r.get("summary"):
-        line += f"\n  {escape(r['summary'][:SNIPPET])}"
-    return line + f"\n  <i>{escape(r['source_name'])}{_posted(r, tz)}</i>"
+def _line(r: dict, emoji: str, tz: ZoneInfo, now: datetime) -> str:
+    when = _when(r, tz, now)
+    src = escape(r["source_name"]) + (f" · {when}" if when else "")
+    url = escape(r["canonical_url"], quote=True)
+    return f'{emoji} <a href="{url}"><b>{escape(r["title"][:TITLE_MAX])}</b></a> ({src})'
 
 
-def build_messages(selected: list[dict], categories: dict, header: str,
-                   tz: ZoneInfo = ZoneInfo("Asia/Phnom_Penh")) -> list[tuple[str, list[int]]]:
-    """Group by category, pack into <=4096-char messages split at item boundaries.
+def _category_text(rows: list[dict], rule: dict, key: str, tz, now, summary_items: int) -> tuple[str, list[dict]]:
+    emoji = rule.get("emoji", "•")
+    shown = [r for r in rows if not r.get("more")]
+    more = [r for r in rows if r.get("more")]
+    parts = [f"{emoji} <b>{escape(rule.get('label', key))}</b>"]
+    for n, r in enumerate(shown):
+        line = _line(r, emoji, tz, now)
+        if n < summary_items and r.get("summary"):
+            line += f"\n<i>{escape(_one_sentence(r['summary']))}</i>"
+        parts.append(line)
 
-    Returns [(html_text, item_ids)] so each message's items can be marked delivered once sent.
+    def render(m: list[dict]) -> str:
+        if not m:
+            return "\n".join(parts)
+        block = "\n".join(_line(r, emoji, tz, now) for r in m)
+        return "\n".join(parts) + f"\n<b>More ({len(m)})</b>\n<blockquote expandable>{block}</blockquote>"
+
+    while len(more) > 0 and len(render(more)) > TG_LIMIT:
+        more.pop()  # dropped items stay undelivered; ids are returned only for what fits
+    return render(more), shown + more
+
+
+def build_messages(selected: list[dict], categories: dict, header: str, tz: ZoneInfo = PPH,
+                   order: list[str] | None = None, summary_items: int = 2,
+                   now: datetime | None = None) -> list[tuple[str, list[int]]]:
+    """One message per non-empty category: [(html_text, item_ids)].
+
+    Shown items: one line each (emoji, bold linked title, source); 1-sentence summary for the
+    first `summary_items`. Lower-ranked items go in a collapsed expandable blockquote.
+    The digest header is prepended to the first message.
     """
-    blocks: list[tuple[str, int]] = []  # (text, item_id)
-    seen_cat = None
-    for r in selected:
-        text = _item_html(r, tz)
-        if r["category"] != seen_cat:
-            seen_cat = r["category"]
-            label = categories[seen_cat].get("label", seen_cat)
-            text = f"\n<b>{escape(label)}</b>\n{text}"
-        blocks.append((text, r["id"]))
-
+    now = now or datetime.now(timezone.utc)
     messages: list[tuple[str, list[int]]] = []
-    cur, ids = header, []
-    for text, item_id in blocks:
-        if len(cur) + len(text) + 1 > TG_LIMIT and ids:
-            messages.append((cur, ids))
-            cur, ids = "", []
-        cur += ("\n" if cur else "") + text
-        ids.append(item_id)
-    if ids:
-        messages.append((cur, ids))
+    for key in order or list(categories):
+        rows = [r for r in selected if r["category"] == key]
+        if not rows:
+            continue
+        text, used = _category_text(rows, categories[key], key, tz, now, summary_items)
+        if not messages:
+            text = f"{header}\n\n{text}"
+        messages.append((text, [r["id"] for r in used]))
     return messages

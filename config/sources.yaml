@@ -1,24 +1,30 @@
 digest:
   timezone: "Asia/Phnom_Penh"
-  max_total_items: 24
+  max_total_items: 10   # items shown per digest
+  more_per_category: 6  # extra lower-ranked items per category, collapsed under "More"
+  summary_items: 2      # top N items per category get a 1-sentence summary
   retention_days: 90
   # only items posted within this window are sent (digest gaps are 10.5h and 13.5h)
   max_age_hours: 14
 
 categories:
   C1_TECH:
-    label: "Tech & Engineering"
-    max_items: 8
+    label: "Tech"
+    emoji: "💻"
+    max_items: 6
     include_keywords: ["backend", "distributed", "database", "kafka", "go", "python", "architecture", "postgres", "sqlite", "data engineering", "etl", "spark", "airflow", "dbt", "data pipeline", "data warehouse", "lakehouse", "ai", "llm", "machine learning", "agent", "security", "vulnerability", "devops", "kubernetes", "docker", "cloud", "observability", "ci/cd"]
     exclude_keywords: ["crypto", "nft", "sponsored"]
   C3_TECHNEWS:
     label: "Tech News"
-    max_items: 6
+    emoji: "📰"
+    max_items: 5
     include_keywords: []
     exclude_keywords: ["crypto", "bitcoin", "nft", "sponsored", "deal", "deals", "discount"]
   C2_JOBS:
-    label: "Local Jobs & Internships (Cambodia)"
-    max_items: 10
+    label: "Jobs & Internships (Cambodia)"
+    emoji: "💼"
+    priority_slot: morning
+    max_items: 6
     # must look like a tech role...
     include_keywords: ["software", "developer", "backend", "back-end", "programmer", "devops", "full-stack", "fullstack", "python", "java", "golang", "node", "laravel", "php", "qa", "tester", "information technology", "it", "ict", "system administrator", "database", "mobile app", "data engineer", "data engineering", "etl", "data pipeline", "big data", "sql", "spark", "airflow"]
     # ...and must not be senior (titles here bundle roles, so manager/lead are NOT excluded)

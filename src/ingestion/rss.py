@@ -18,6 +18,8 @@ def parse_feed(source: dict, content: bytes | str) -> list[Item]:
         published = to_utc_iso(datetime(*ts[:6], tzinfo=timezone.utc)) if ts else None
         raw = e.get("summary", "")
         summary = BeautifulSoup(raw, "html.parser").get_text(" ", strip=True)[:300] or None
+        if summary and summary.startswith("Article URL:"):  # hnrss boilerplate, not a description
+            summary = None
         items.append(make_item(source, title, link, summary, published))
     return items
 

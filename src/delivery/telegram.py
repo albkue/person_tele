@@ -7,7 +7,7 @@ def send_message(client: httpx.Client, token: str, chat_id: str, text: str) -> N
     """POST sendMessage; raises on failure. One retry on 429 honoring retry_after."""
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML",
-               "disable_web_page_preview": True}
+               "link_preview_options": {"is_disabled": True}}
     for _ in range(2):
         r = client.post(url, json=payload)
         if r.status_code == 429:

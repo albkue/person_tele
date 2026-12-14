@@ -24,8 +24,16 @@ def test_include_exclude_and_word_boundary():
 def test_category_cap_total_cap_and_weight():
     rows = [row(i, "A", "go kafka") for i in range(5)]
     assert len(select(rows, CATS, {}, 15, NOW)) == 2
-    rows = [row(1, "A", "go", src="low"), row(2, "B", "x", src="high")]
-    assert [r["id"] for r in select(rows, CATS, {"high": 5.0}, 1, NOW)] == [2]
+    rows = [row(1, "A", "go"), row(2, "A", "go kafka"), row(3, "B", "x"), row(4, "B", "y")]
+    assert len(select(rows, CATS, {}, 3, NOW)) == 3  # total cap
+    assert sorted(r["category"] for r in select(rows, CATS, {}, 2, NOW)) == ["A", "B"]  # round-robin
+
+
+def test_more_bucket_holds_the_overflow():
+    rows = [row(i, "B", "x") for i in range(6)]
+    cats = {"B": {"max_items": 2}}
+    out = select(rows, cats, {}, 10, NOW, more_per_category=3)
+    assert [r["more"] for r in out] == [False, False, True, True, True]
 
 
 def test_boost_ranks_but_never_requires():
