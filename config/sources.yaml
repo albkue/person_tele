@@ -1,6 +1,6 @@
 digest:
   timezone: "Asia/Phnom_Penh"
-  max_total_items: 20
+  max_total_items: 24
   retention_days: 90
 
 categories:
@@ -9,6 +9,11 @@ categories:
     max_items: 8
     include_keywords: ["backend", "distributed", "database", "kafka", "go", "python", "architecture", "postgres", "sqlite"]
     exclude_keywords: ["crypto", "nft", "sponsored"]
+  C3_TECHNEWS:
+    label: "Tech News"
+    max_items: 6
+    include_keywords: []
+    exclude_keywords: ["crypto", "bitcoin", "nft", "sponsored", "deal", "deals", "discount"]
   C2_JOBS:
     label: "Local Jobs & Internships (Cambodia)"
     max_items: 10
@@ -81,4 +86,46 @@ sources:
     url: "https://bongthom.com/rss.xml"
     category: "C2_JOBS"
     weight: 1.2
+    enabled: true
+
+  - name: "TechCrunch"
+    type: "rss"
+    url: "https://techcrunch.com/feed/"
+    category: "C3_TECHNEWS"
+    weight: 1.0
+    enabled: true
+
+  - name: "Ars Technica"
+    type: "rss"
+    url: "https://feeds.arstechnica.com/arstechnica/index"
+    category: "C3_TECHNEWS"
+    weight: 1.1
+    enabled: true
+
+  - name: "The Verge"
+    type: "rss"
+    url: "https://www.theverge.com/rss/index.xml"
+    category: "C3_TECHNEWS"
+    weight: 1.0
+    enabled: true
+
+  - name: "The Register"
+    type: "rss"
+    url: "https://www.theregister.com/headlines.atom"
+    category: "C3_TECHNEWS"
+    weight: 0.9
+    enabled: true
+
+  - name: "BleepingComputer"
+    type: "rss"
+    url: "https://www.bleepingcomputer.com/feed/"
+    category: "C3_TECHNEWS"
+    weight: 1.0
+    enabled: true
+
+  - name: "The New Stack"
+    type: "rss"
+    url: "https://thenewstack.io/feed/"
+    category: "C3_TECHNEWS"
+    weight: 1.0
     enabled: true
