@@ -49,10 +49,12 @@ def run(slot: str | None, dry_run: bool) -> None:
         weights = {s["name"]: s.get("weight", 1.0) for s in sources}
         # drop backlog from sources since removed/disabled
         backlog = [r for r in db.undelivered() if r["source_name"] in weights]
-        selected = select(backlog, cfg["categories"], weights,
-                          cfg["digest"]["max_total_items"])
-        header = f"<b>{slot.title()} digest</b> · {now:%a %d %b %H:%M} · {len(selected)} items"
-        messages = build_messages(selected, cfg["categories"], header) if selected else []
+        source_age = {s["name"]: s["max_age_hours"] for s in sources if "max_age_hours" in s}
+        max_age = cfg["digest"]["max_age_hours"]
+        selected = select(backlog, cfg["categories"], weights, cfg["digest"]["max_total_items"],
+                          max_age_hours=max_age, source_age=source_age)
+        header = f"<b>{slot.title()} digest</b> · {now:%a %d %b %H:%M} · {len(selected)} new items"
+        messages = build_messages(selected, cfg["categories"], header, tz) if selected else []
 
         sent = 0
         for text, ids in messages:

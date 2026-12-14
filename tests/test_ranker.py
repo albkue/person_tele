@@ -34,3 +34,11 @@ def test_boost_ranks_but_never_requires():
     rows = [row(1, "J", "Developer"), row(2, "J", "Developer intern"), row(3, "J", "Senior developer"),
             row(4, "J", "Accountant intern")]
     assert [r["id"] for r in select(rows, cats, {}, 15, NOW)] == [2, 1]
+
+
+def test_freshness_window_and_per_source_override():
+    rows = [row(1, "B", "fresh", pub="2026-01-01T10:00:00+00:00"),
+            row(2, "B", "stale", pub="2025-12-31T10:00:00+00:00"),
+            row(3, "B", "dateonly", pub="2025-12-31T17:00:00+00:00", src="slow")]
+    ids = [r["id"] for r in select(rows, CATS, {}, 15, NOW, max_age_hours=14, source_age={"slow": 36})]
+    assert sorted(ids) == [1, 3]

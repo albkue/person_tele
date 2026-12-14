@@ -20,3 +20,12 @@ def test_splits_within_limit_and_keeps_all_ids():
     assert len(msgs) > 1
     assert all(len(t) <= TG_LIMIT for t, _ in msgs)
     assert sorted(i for _, ids in msgs for i in ids) == list(range(40))
+
+
+def test_posted_time_shown_in_local_tz():
+    r = {**row(1), "published_at": "2026-01-01T03:30:00+00:00"}
+    (text, _), = build_messages([r], CATS, "h")
+    assert "posted 01 Jan 10:30" in text
+    r["published_at"] = "2025-12-31T17:00:00+00:00"  # midnight in Phnom Penh = date only
+    (text, _), = build_messages([r], CATS, "h")
+    assert "posted 01 Jan</i>" in text

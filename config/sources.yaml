@@ -2,6 +2,8 @@ digest:
   timezone: "Asia/Phnom_Penh"
   max_total_items: 24
   retention_days: 90
+  # only items posted within this window are sent (digest gaps are 10.5h and 13.5h)
+  max_age_hours: 14
 
 categories:
   C1_TECH:
@@ -82,6 +84,7 @@ sources:
     enabled: true
 
   - name: "BongThom Jobs"
+    max_age_hours: 36  # source gives date only, not time
     type: "rss"
     url: "https://bongthom.com/rss.xml"
     category: "C2_JOBS"
@@ -179,6 +182,7 @@ sources:
     enabled: true
 
   - name: "CamHR Jobs"
+    max_age_hours: 36  # source gives date only, not time
     type: "camhr"
     url: "https://www.camhr.com/a/job"
     pages: 3
