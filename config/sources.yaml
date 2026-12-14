@@ -7,7 +7,7 @@ categories:
   C1_TECH:
     label: "Tech & Engineering"
     max_items: 8
-    include_keywords: ["backend", "distributed", "database", "kafka", "go", "python", "architecture", "postgres", "sqlite", "data engineering", "etl", "spark", "airflow", "dbt", "data pipeline", "data warehouse", "lakehouse"]
+    include_keywords: ["backend", "distributed", "database", "kafka", "go", "python", "architecture", "postgres", "sqlite", "data engineering", "etl", "spark", "airflow", "dbt", "data pipeline", "data warehouse", "lakehouse", "ai", "llm", "machine learning", "agent", "security", "vulnerability", "devops", "kubernetes", "docker", "cloud", "observability", "ci/cd"]
     exclude_keywords: ["crypto", "nft", "sponsored"]
   C3_TECHNEWS:
     label: "Tech News"
