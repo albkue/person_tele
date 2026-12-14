@@ -24,29 +24,32 @@ def _when(r: dict, tz: ZoneInfo, now: datetime) -> str:
     return f"{t:%H:%M}" if t.date() == now.astimezone(tz).date() else f"{t:%d %b %H:%M}"
 
 
-def _line(r: dict, emoji: str, tz: ZoneInfo, now: datetime) -> str:
+def _card(r: dict, tz: ZoneInfo, now: datetime) -> str:
+    """Two-line card: bold linked title, then source and posted time."""
     when = _when(r, tz, now)
-    src = escape(r["source_name"]) + (f" · {when}" if when else "")
+    meta = escape(r["source_name"]) + (f" · {when}" if when else "")
     url = escape(r["canonical_url"], quote=True)
-    return f'{emoji} <a href="{url}"><b>{escape(r["title"][:TITLE_MAX])}</b></a> ({src})'
+    return f'▪ <a href="{url}"><b>{escape(r["title"][:TITLE_MAX])}</b></a>\n   {meta}'
 
 
 def _category_text(rows: list[dict], rule: dict, key: str, tz, now, summary_items: int) -> tuple[str, list[dict]]:
     emoji = rule.get("emoji", "•")
     shown = [r for r in rows if not r.get("more")]
     more = [r for r in rows if r.get("more")]
-    parts = [f"{emoji} <b>{escape(rule.get('label', key))}</b>"]
+    head = f"{emoji} <b>{escape(rule.get('label', key))}</b>"
+    parts = []
     for n, r in enumerate(shown):
-        line = _line(r, emoji, tz, now)
+        card = _card(r, tz, now)
         if n < summary_items and r.get("summary"):
-            line += f"\n<i>{escape(_one_sentence(r['summary']))}</i>"
-        parts.append(line)
+            card += f"\n   <i>{escape(_one_sentence(r['summary']))}</i>"
+        parts.append(card)
 
     def render(m: list[dict]) -> str:
+        body = head + "\n\n" + "\n\n".join(parts)
         if not m:
-            return "\n".join(parts)
-        block = "\n".join(_line(r, emoji, tz, now) for r in m)
-        return "\n".join(parts) + f"\n<b>More ({len(m)})</b>\n<blockquote expandable>{block}</blockquote>"
+            return body
+        block = "\n\n".join(_card(r, tz, now) for r in m)
+        return body + f"\n\n<b>More ({len(m)})</b>\n<blockquote expandable>{block}</blockquote>"
 
     while len(more) > 0 and len(render(more)) > TG_LIMIT:
         more.pop()  # dropped items stay undelivered; ids are returned only for what fits

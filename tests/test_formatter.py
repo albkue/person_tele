@@ -22,7 +22,7 @@ def test_one_message_per_nonempty_category_with_header_once():
 def test_line_format_escaping_and_summary_only_for_top_n():
     rows = [row(i, title="<x> & y") for i in range(4)]
     (text, _), = build_messages(rows, CATS, "h", summary_items=2, now=NOW)
-    assert '💻 <a href="http://x.com/0?a=1&amp;b=2"><b>&lt;x&gt; &amp; y</b></a> (src)' in text
+    assert '▪ <a href="http://x.com/0?a=1&amp;b=2"><b>&lt;x&gt; &amp; y</b></a>\n   src' in text
     assert text.count("<i>Short one.</i>") == 2  # first sentence only, top 2 only
 
 
@@ -42,5 +42,5 @@ def test_overflowing_more_items_are_trimmed_and_not_reported_as_sent():
 def test_order_and_posted_time():
     rows = [row(1, "A", pub="2026-01-01T03:30:00+00:00"), row(2, "B", pub="2025-12-31T17:00:00+00:00")]
     msgs = build_messages(rows, CATS, "h", order=["B", "A"], now=NOW)
-    assert msgs[0][1] == [2] and "(src · 01 Jan)" in msgs[0][0]  # date-only source
-    assert "(src · 10:30)" in msgs[1][0]  # today, local time
+    assert msgs[0][1] == [2] and "\n   src · 01 Jan" in msgs[0][0]  # date-only source
+    assert "\n   src · 10:30" in msgs[1][0]  # today, local time
