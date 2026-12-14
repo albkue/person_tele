@@ -1,0 +1,40 @@
+name: digest
+on:
+  schedule:
+    # GitHub cron is UTC. 07:00 and 17:30 Asia/Phnom_Penh (UTC+7)
+    - cron: "0 0 * * *"
+    - cron: "30 10 * * *"
+  workflow_dispatch:
+
+concurrency: digest
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # State (SQLite file) lives on an orphan `state` branch. Create it once, see CLAUDE.md.
+      - uses: actions/checkout@v4
+        with:
+          ref: state
+          path: state
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: python -m src.main
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DB_PATH: state/news_digest.db
+      - name: Persist state
+        if: always()
+        working-directory: state
+        run: |
+          git config user.name "digest-bot"
+          git config user.email "digest-bot@users.noreply.github.com"
+          git add news_digest.db
+          git diff --cached --quiet || (git commit -m "state $(date -u +%FT%TZ)" && git push)

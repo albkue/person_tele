@@ -1,0 +1,77 @@
+import argparse
+import logging
+import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import httpx
+
+from src.config import load_config
+from src.delivery import telegram
+from src.delivery.formatter import build_messages
+from src.ingestion import json_api, rss
+from src.ingestion.base import with_retry
+from src.processing.ranker import select
+from src.storage import Storage
+
+log = logging.getLogger("digest")
+FETCHERS = {"rss": rss.fetch, "json_api": json_api.fetch}
+ALERT_AFTER = 3
+
+
+def run(slot: str | None, dry_run: bool) -> None:
+    start = time.monotonic()
+    cfg = load_config()
+    tz = ZoneInfo(cfg["digest"]["timezone"])
+    now = datetime.now(tz)
+    slot = slot or ("morning" if now.hour < 12 else "evening")
+    env = cfg["env"]
+    db = Storage(env["db_path"])
+
+    ok = failed = fetched = 0
+    sources = [s for s in cfg["sources"] if s.get("enabled", True)]
+    with httpx.Client(timeout=15, follow_redirects=True,
+                      headers={"User-Agent": "news-digest-bot/0.1"}) as client:
+        for s in sources:
+            try:
+                items = with_retry(lambda: FETCHERS[s["type"]](s, client))
+                fetched += db.insert_items(items)
+                db.record_health(s["name"], None)
+                ok += 1
+            except Exception as e:  # one bad source must never stop the run
+                failed += 1
+                streak = db.record_health(s["name"], repr(e))
+                level = logging.ERROR if streak >= ALERT_AFTER else logging.WARNING
+                log.log(level, "source %s failed (%d in a row): %r", s["name"], streak, e)
+
+        weights = {s["name"]: s.get("weight", 1.0) for s in cfg["sources"]}
+        selected = select(db.undelivered(), cfg["categories"], weights,
+                          cfg["digest"]["max_total_items"])
+        header = f"<b>{slot.title()} digest</b> · {now:%a %d %b %H:%M} · {len(selected)} items"
+        messages = build_messages(selected, cfg["categories"], header) if selected else []
+
+        sent = 0
+        for text, ids in messages:
+            if dry_run:
+                print(text, "\n" + "-" * 40)
+            else:
+                telegram.send_message(client, env["token"], env["chat_id"], text)
+            # mark only after Telegram confirmed; dry-run leaves items undelivered
+            if not dry_run:
+                db.mark_delivered(ids)
+            sent += len(ids)
+
+    db.purge(cfg["digest"]["retention_days"])
+    ms = int((time.monotonic() - start) * 1000)
+    db.log_run(slot, ok, failed, fetched, sent, ms)
+    log.info("run done slot=%s ok=%d failed=%d new=%d sent=%d %dms", slot, ok, failed, fetched, sent, ms)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--slot", choices=["morning", "evening"])
+    ap.add_argument("--dry-run", action="store_true", help="print digest, do not send or mark delivered")
+    a = ap.parse_args()
+    run(a.slot, a.dry_run)
