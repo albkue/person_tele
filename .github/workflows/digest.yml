@@ -1,10 +1,7 @@
 name: digest
 on:
-  schedule:
-    # GitHub cron is UTC. Off-peak minutes (~06:53 and ~17:23 Asia/Phnom_Penh, UTC+7)
-    # to avoid midnight UTC / top-of-hour GitHub Actions cron delays and drops.
-    - cron: "53 23 * * *"
-    - cron: "23 10 * * *"
+  # Triggered on schedule by cron-job.org (07:00 and 17:30 Asia/Phnom_Penh)
+  # via workflow_dispatch; GitHub's built-in cron was unreliable/duplicate.
   workflow_dispatch:
 
 concurrency: digest
