@@ -3,6 +3,7 @@
 # Short ALL-CAPS ones (IT, BI, AI, ML) must be capitals, so "it" does not count.
 # Khmer keywords match anywhere inside the text, because Khmer has no spaces.
 
+max_experience_years: 1   # fresh graduate: jobs asking more than this are dropped
 threshold: 2     # send jobs scoring at least this
 max_shown: 10    # visible in the message
 max_more: 5      # each job adds a button row, so keep this small
@@ -10,8 +11,6 @@ max_more: 5      # each job adds a button row, so keep this small
 
 weights:
   level_fit: 3
-  experienced: -4
-  experienced_years: 3   # asking this many years or more counts as experienced
   skill: 1
   skill_cap: 6
   location: 1
@@ -52,7 +51,7 @@ level:
 
 exclude:   # title only
   en: ["senior", "sr", "lead", "manager", "head", "director", "chief", "principal", "architect",
-       "sales", "marketing", "teacher", "lecturer", "hardware repair", "repair technician", "data entry",
+       "supervisor", "expert", "consulting firm", "mid-level", "medium level", "sales", "marketing", "teacher", "lecturer", "hardware repair", "repair technician", "data entry",
        "business developer", "business development", "QA/QC", "QC"]
   km: ["ប្រធាន", "អ្នកគ្រប់គ្រង", "ផ្នែកលក់", "ទីផ្សារ", "គ្រូបង្រៀន", "ជួសជុល", "បញ្ចូលទិន្នន័យ", "ប្រមូលទិន្នន័យ"]
 

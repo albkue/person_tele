@@ -55,9 +55,10 @@ def test_years_required(text, years):
     assert years_required({"raw_text": text}) == years
 
 
-def test_experienced_jobs_are_penalised():
-    row = job("Developer", raw_text="Minimum 4 years experience")
-    assert score(row, tier_of("Developer", CFG), CFG)[0] == 3 - 4
+def test_jobs_asking_too_much_experience_are_dropped():
+    assert pick(job("Data Analyst", raw_text="Minimum 2 years experience")) == []
+    assert pick(job("Data Analyst", raw_text="1-2 years experience"))
+    assert pick(job("Data Analyst", experience_years=3)) == []
 
 
 def test_data_first_then_score_with_overflow_collapsed():

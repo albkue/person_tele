@@ -42,8 +42,6 @@ def score(job: dict, tier: dict, cfg: dict) -> tuple[int, list[str]]:
 
     if is_junior(title, body, cfg):
         add(w["level_fit"], "entry level")
-    if years_required(job) >= w["experienced_years"]:
-        add(w["experienced"], "experienced")
     skills = skills_in(f"{title} {body}", cfg)
     if skills:
         add(min(len(skills) * w["skill"], w["skill_cap"]), "skills " + ",".join(skills))

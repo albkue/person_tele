@@ -3,7 +3,7 @@ import logging
 from datetime import date, datetime
 
 from src.processors.keywords import first_match
-from src.processors.score import score, tier_of
+from src.processors.score import score, tier_of, years_required
 
 log = logging.getLogger("digest")
 
@@ -32,6 +32,8 @@ def select_jobs(rows: list[dict], cfg: dict, now: datetime, today: date, max_age
             reason = f"excluded word '{word}'"
         elif tier is None:
             reason = "no tier keyword in title"
+        elif (years := years_required(r)) > cfg["max_experience_years"]:
+            reason = f"asks {years} years of experience"
         else:
             points, why = score(r, tier, cfg)
             if points < cfg["threshold"]:

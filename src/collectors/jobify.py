@@ -14,7 +14,8 @@ from src.collectors.base import Collector, Item, Job, make_item
 from src.processors.normalize import to_utc_iso
 
 JOB_URL = "https://jobify.works/jobs/{}"
-SENIOR_YEARS = 5  # what "Senior Level" is taken to mean when no years are given
+# years assumed from the level when the post gives none
+LEVEL_YEARS = {"senior": 5, "medium": 3}
 
 
 def parse_jobs(source: dict, payload: dict) -> list[Item]:
@@ -30,7 +31,7 @@ def parse_jobs(source: dict, payload: dict) -> list[Item]:
             to_utc_iso(datetime.fromisoformat(j["created_at"])),
             company=company, location=city, close_date=(j.get("closing_date") or "")[:10] or None,
             salary=j.get("salary") if j.get("max_salary") else None,
-            experience_years=SENIOR_YEARS if "senior" in level.lower() else None,
+            experience_years=next((y for k, y in LEVEL_YEARS.items() if k in level.lower()), None),
             raw_text=f"{entry}{skills}"))
     return items
 
