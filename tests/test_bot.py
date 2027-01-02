@@ -96,3 +96,8 @@ def test_digest_is_idempotent(bot, monkeypatch):
     bot.digest(telegram(sent))
     bot.digest(telegram(sent))
     assert len(sent) == 1
+
+
+def test_broken_worker_reply_does_not_stop_the_run():
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="<html>")))
+    handle_clicks(None, client, {"worker_url": "https://w", "worker_secret": "k"})

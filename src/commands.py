@@ -40,7 +40,7 @@ def handle_clicks(db, client: httpx.Client, env: dict) -> None:
         if clicks:
             # ponytail: acked before the state branch is pushed; a failed push loses these clicks
             client.request("DELETE", url, headers=headers, json=[c["key"] for c in clicks]).raise_for_status()
-    except httpx.HTTPError as e:  # clicks wait in the Worker for the next run
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:  # never block the digest on clicks
         log.warning("could not read clicks from the Worker: %r", e)
 
 
