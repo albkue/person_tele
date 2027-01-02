@@ -13,9 +13,11 @@ from src.notifiers import telegram
 from src.notifiers.formatter import build_messages
 from src.collectors import COLLECTORS
 from src.collectors.base import JOBS_CATEGORY, USER_AGENT, Fetcher, Job
+from src.processors.dedupe import dedupe_jobs
 from src.processors.filter import select_jobs, title_relevant
 from src.processors.ranker import select
-from src.storage import Storage
+from src.storage import SqliteStorage
+from src.storage.base import Storage
 
 log = logging.getLogger("digest")
 ZERO_ALERT_AT = 3
@@ -59,7 +61,7 @@ def run(slot: str | None, dry_run: bool) -> None:
     now = datetime.now(tz)
     slot = slot or ("morning" if now.hour < 12 else "evening")
     env = cfg["env"]
-    db = Storage(env["db_path"])
+    db = SqliteStorage(env["db_path"])
 
     sources = [s for s in cfg["sources"] if s.get("enabled", True)]
     with httpx.Client(timeout=40, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
@@ -80,7 +82,8 @@ def run(slot: str | None, dry_run: bool) -> None:
         selected = select(news, cfg["categories"], weights, cfg["digest"]["max_total_items"],
                           max_age_hours=max_age, source_age=source_age,
                           more_per_category=cfg["digest"]["more_per_category"])
-        selected += select_jobs([r for r in backlog if r["category"] == JOBS_CATEGORY], cfg["jobs"],
+        jobs = dedupe_jobs([r for r in backlog if r["category"] == JOBS_CATEGORY], db.delivered_jobs())
+        selected += select_jobs(jobs, cfg["jobs"],
                                 datetime.now(timezone.utc), now.date(), max_age, source_age)
         # category whose priority_slot matches this slot goes first (jobs in the morning)
         order = sorted(cfg["categories"], key=lambda c: cfg["categories"][c].get("priority_slot") != slot)

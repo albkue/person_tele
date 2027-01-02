@@ -99,6 +99,11 @@ class SqliteStorage:
         rows = self.db.execute("SELECT * FROM items WHERE delivered_at IS NULL")
         return [dict(r) for r in rows]
 
+    def delivered_jobs(self) -> list[dict]:
+        rows = self.db.execute("SELECT title, company FROM items WHERE delivered_at IS NOT NULL"
+                               " AND company IS NOT NULL")
+        return [dict(r) for r in rows]
+
     def mark_delivered(self, ids: list[int]) -> None:
         with self.db:
             self.db.executemany(

@@ -1,3 +1,3 @@
-from src.storage.sqlite import SqliteStorage as Storage, now_utc
+from src.storage.sqlite import SqliteStorage, now_utc
 
-__all__ = ["Storage", "now_utc"]
+__all__ = ["SqliteStorage", "now_utc"]

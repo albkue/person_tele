@@ -6,7 +6,7 @@ from src.collectors.base import Fetcher, Job
 from src.collectors.bongthom import BongThomCollector
 from src.collectors.camhr import CamhrCollector, parse_detail
 from src.main import collect
-from src.storage import Storage
+from src.storage import SqliteStorage as Storage
 
 SRC = {"name": "s", "category": "C2_JOBS", "url": "https://x.com/rss.xml", "type": "bongthom"}
 RSS = """<rss><channel><item><title>Data Engineer</title><link>https://x.com/j/1</link>
