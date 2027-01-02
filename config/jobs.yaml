@@ -5,7 +5,8 @@
 
 threshold: 2     # send jobs scoring at least this
 max_shown: 10    # visible in the message
-max_more: 20     # collapsed under "More"
+max_more: 5      # each job adds a button row, so keep this small
+# collapsed under "More"
 
 weights:
   level_fit: 3

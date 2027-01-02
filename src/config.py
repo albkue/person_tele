@@ -16,5 +16,7 @@ def load_config() -> dict:
         "token": os.getenv("TELEGRAM_BOT_TOKEN", ""),
         "chat_id": os.getenv("TELEGRAM_CHAT_ID", ""),
         "db_path": os.getenv("DB_PATH", "data/news_digest.db"),
+        "worker_url": os.getenv("WORKER_URL", "").rstrip("/"),
+        "worker_secret": os.getenv("WORKER_SECRET", ""),
     }
     return cfg

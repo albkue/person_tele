@@ -46,6 +46,9 @@ class Job(Item):
     experience_years: int | None = None
     language: str = "en"  # km | en
     raw_text: str = ""
+    tier: str | None = None  # data | software | it, set before saving
+    junior: int = 0
+    skills: str = ""  # comma separated
 
     # names used by the job spec
     posted_date = property(lambda self: self.published_at)

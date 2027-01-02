@@ -1,0 +1,12 @@
+name = "news-digest-webhook"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "INBOX"
+id = "PUT_YOUR_KV_NAMESPACE_ID_HERE"   # npx wrangler kv namespace create INBOX
+
+[vars]
+GITHUB_REPO = "OWNER/REPO"
+# TELEGRAM_CHAT_ID, TELEGRAM_BOT_TOKEN, GITHUB_TOKEN, WEBHOOK_SECRET, WORKER_SECRET, OWNER_ID (optional):
+# set each with `npx wrangler secret put NAME`, never in this file

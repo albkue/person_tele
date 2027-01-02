@@ -5,6 +5,7 @@ from src.collectors import COLLECTORS
 from src.collectors.base import Fetcher, Job
 from src.collectors.bongthom import BongThomCollector
 from src.collectors.camhr import CamhrCollector, parse_detail
+from src.config import load_config
 from src.main import collect
 from src.storage import SqliteStorage as Storage
 
@@ -24,7 +25,6 @@ def site(request):
 
 
 def test_every_configured_source_type_has_a_collector():
-    from src.config import load_config
     assert {s["type"] for s in load_config()["sources"]} <= set(COLLECTORS)
 
 
@@ -59,6 +59,6 @@ def test_failing_source_does_not_stop_others_and_alerts_once_on_third_zero():
     sources = [SRC | {"name": "bad", "url": "https://bad.com/rss.xml"}, SRC]
     db, alerts = Storage(":memory:"), []
     for _ in range(4):
-        ok, failed, _, new_alerts = collect(sources, fetcher(handler), db, lambda t: True)
+        ok, failed, _, new_alerts = collect(sources, fetcher(handler), db, load_config()["jobs"])
         alerts += new_alerts
     assert (ok, failed) == (1, 1) and len(alerts) == 1 and "bad" in alerts[0]

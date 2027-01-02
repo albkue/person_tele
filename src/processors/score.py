@@ -23,6 +23,14 @@ def years_required(job: dict) -> int:
     return next((int(m.group(1)) for p in YEARS if (m := p.search(text))), 0)
 
 
+def is_junior(title: str, body: str, cfg: dict) -> bool:
+    return bool(first_match(title, cfg["level"]["title"]) or first_match(body, cfg["level"]["description"]))
+
+
+def skills_in(text: str, cfg: dict) -> list[str]:
+    return [s for s in cfg["skills"] if found(text, s)]
+
+
 def score(job: dict, tier: dict, cfg: dict) -> tuple[int, list[str]]:
     w, title, body = cfg["weights"], job["title"], job.get("raw_text") or ""
     total, why = tier["score"], [f"{tier['name']} +{tier['score']}"]
@@ -32,11 +40,11 @@ def score(job: dict, tier: dict, cfg: dict) -> tuple[int, list[str]]:
         total += points
         why.append(f"{label} {points:+d}")
 
-    if first_match(title, cfg["level"]["title"]) or first_match(body, cfg["level"]["description"]):
+    if is_junior(title, body, cfg):
         add(w["level_fit"], "entry level")
     if years_required(job) >= w["experienced_years"]:
         add(w["experienced"], "experienced")
-    skills = [s for s in cfg["skills"] if found(f"{title} {body}", s)]
+    skills = skills_in(f"{title} {body}", cfg)
     if skills:
         add(min(len(skills) * w["skill"], w["skill_cap"]), "skills " + ",".join(skills))
     if first_match(f"{job.get('location') or ''} {title} {job.get('summary') or ''}", cfg["locations"]):

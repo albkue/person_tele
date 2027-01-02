@@ -34,6 +34,10 @@ CREATE TABLE IF NOT EXISTS run_logs (
     items_sent     INTEGER NOT NULL,
     duration_ms    INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS job_actions (item_id INTEGER PRIMARY KEY, action TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS keyword_edits (
+    tier TEXT NOT NULL, word TEXT NOT NULL, added INTEGER NOT NULL, PRIMARY KEY (tier, word));
 """
 
 
@@ -44,10 +48,12 @@ def now_utc() -> str:
 # columns added after the first release; applied to existing databases on open
 NEW_COLUMNS = {
     "items": ["company TEXT", "location TEXT", "close_date TEXT", "salary TEXT",
-              "experience_years INTEGER", "language TEXT", "raw_text TEXT"],
+              "experience_years INTEGER", "language TEXT", "raw_text TEXT", "tier TEXT",
+              "junior INTEGER DEFAULT 0", "skills TEXT"],
     "source_health": ["zero_streak INTEGER DEFAULT 0"],
 }
-JOB_FIELDS = ("company", "location", "close_date", "salary", "experience_years", "language", "raw_text")
+JOB_FIELDS = ("company", "location", "close_date", "salary", "experience_years", "language", "raw_text",
+              "tier", "junior", "skills")
 RAW_TEXT_MAX = 4000  # the database is committed to git, keep it small
 
 
@@ -103,6 +109,55 @@ class SqliteStorage:
         rows = self.db.execute("SELECT title, company FROM items WHERE delivered_at IS NOT NULL"
                                " AND company IS NOT NULL")
         return [dict(r) for r in rows]
+
+    def set_action(self, item_id: int, action: str) -> None:
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO job_actions VALUES (?,?,?)", (item_id, action, now_utc()))
+
+    def recent_jobs(self, category: str, since: str) -> list[dict]:
+        """Jobs first seen since `since` that the user has not ignored, sent or not."""
+        rows = self.db.execute(
+            "SELECT i.* FROM items i LEFT JOIN job_actions a ON a.item_id = i.id"
+            " WHERE i.category=? AND i.fetched_at >= ? AND COALESCE(a.action, '') != 'ignored'",
+            (category, since))
+        return [dict(r) for r in rows]
+
+    def get_setting(self, key: str) -> str | None:
+        row = self.db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        return row[0] if row else None
+
+    def set_setting(self, key: str, value: str) -> None:
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO settings VALUES (?,?)", (key, value))
+
+    def edit_keyword(self, tier: str, word: str, added: bool) -> None:
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO keyword_edits VALUES (?,?,?)", (tier, word, int(added)))
+
+    def keyword_edits(self) -> list[tuple[str, str, bool]]:
+        return [(r[0], r[1], bool(r[2])) for r in self.db.execute("SELECT tier, word, added FROM keyword_edits")]
+
+    def stats(self, category: str, since: str) -> dict:
+        def one(sql: str, *args) -> int:
+            return self.db.execute(sql, args).fetchone()[0]
+
+        window = "category=? AND fetched_at >= ?"
+        role = "lower(COALESCE(company, source_name)) || '|' || lower(title)"  # one role, many boards
+        return {
+            "junior": one(f"SELECT COUNT(DISTINCT {role}) FROM items WHERE {window}"
+                          " AND junior=1 AND tier IS NOT NULL", category, since),
+            "data": one(f"SELECT COUNT(DISTINCT {role}) FROM items WHERE {window} AND tier='data'",
+                        category, since),
+            "skills": [r[0] for r in self.db.execute(
+                f"SELECT skills FROM items WHERE {window} AND tier IS NOT NULL AND skills != ''",
+                (category, since))],
+            "companies": [tuple(r) for r in self.db.execute(
+                f"SELECT company, COUNT(DISTINCT lower(title)) n FROM items WHERE {window}"
+                " AND tier='data' AND company IS NOT NULL GROUP BY lower(company) ORDER BY n DESC LIMIT 8",
+                (category, since))],
+            "actions": dict(self.db.execute(
+                "SELECT action, COUNT(*) FROM job_actions WHERE at >= ? GROUP BY action", (since,)).fetchall()),
+        }
 
     def mark_delivered(self, ids: list[int]) -> None:
         with self.db:

@@ -4,7 +4,7 @@ digest:
   max_total_items: 10   # news items shown per digest
   more_per_category: 3  # lower-ranked news per category, collapsed under "More"
   per_source: 3         # news items per source per run
-  summary_items: 0
+  weekly_stats: true    # sent when cron-job.org calls the weekly job (Sunday 08:00)
   retention_days: 90
   # only items posted within this window are sent (digest gaps are 10.5h and 13.5h)
   max_age_hours: 14
