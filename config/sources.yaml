@@ -25,12 +25,7 @@ categories:
     emoji: "💼"
     priority_slot: morning
     max_items: 6
-    # must look like a tech role...
-    include_keywords: ["software", "developer", "backend", "back-end", "programmer", "devops", "full-stack", "fullstack", "python", "java", "golang", "node", "laravel", "php", "qa", "tester", "information technology", "it", "ict", "system administrator", "database", "mobile app", "data engineer", "data engineering", "etl", "data pipeline", "big data", "sql", "spark", "airflow"]
-    # ...and must not be senior (titles here bundle roles, so manager/lead are NOT excluded)
-    exclude_keywords: ["senior", "director", "chief", "principal", "architect"]
-    # entry/intern signals only raise the score
-    boost_keywords: ["intern", "internship", "junior", "entry level", "entry-level", "fresh graduate", "fresher", "graduate", "trainee"]
+    # keywords, scores and limits for jobs are in config/jobs.yaml
 
 sources:
   - name: "Hacker News Best"
@@ -191,7 +186,7 @@ sources:
     max_age_hours: 36  # source gives date only, not time
     type: "camhr"
     url: "https://www.camhr.com/a/job"
-    pages: 3
+    pages: 10  # about 960 open jobs
     category: "C2_JOBS"
     weight: 1.0
     enabled: true

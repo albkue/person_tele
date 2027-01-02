@@ -9,12 +9,6 @@ def _hits(text: str, keywords: list[str]) -> int:
     return sum(1 for k in keywords if re.search(rf"\b{re.escape(k.lower())}\b", text))
 
 
-def matches(title: str, rule: dict) -> bool:
-    """Does a job title look relevant enough to be worth fetching its detail page?"""
-    text = title.lower()
-    return bool(_hits(text, rule.get("include_keywords", []))) and not _hits(text, rule.get("exclude_keywords", []))
-
-
 def _recency(published_at: str | None, now: datetime) -> float:
     if not published_at:
         return 0.0
@@ -25,7 +19,7 @@ def _recency(published_at: str | None, now: datetime) -> float:
 def select(rows: list[dict], categories: dict, weights: dict, max_total: int,
            now: datetime | None = None, max_age_hours: float | None = None,
            source_age: dict | None = None, more_per_category: int = 0) -> list[dict]:
-    """Filter by keyword rules (include = any required, exclude = none allowed, boost = score only), score, cap per category then overall.
+    """Filter by keyword rules (include = any required, exclude = none allowed), score, cap per category then overall.
 
     Items older than max_age_hours (per-source override in source_age) are dropped;
     age uses published_at, else first-seen fetched_at.
@@ -53,7 +47,6 @@ def select(rows: list[dict], categories: dict, weights: dict, max_total: int,
         hits = _hits(text, include)
         if include and not hits:
             continue
-        hits += _hits(text, rule.get("boost_keywords", []))  # score only, never required
         score = (_recency(ts, now) + hits) * weights.get(r["source_name"], 1.0)
         by_cat[r["category"]].append({**r, "score": score})
 

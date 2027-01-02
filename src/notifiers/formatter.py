@@ -29,7 +29,7 @@ def _card(r: dict, tz: ZoneInfo, now: datetime) -> str:
     when = _when(r, tz, now)
     meta = escape(r["source_name"]) + (f" · {when}" if when else "")
     url = escape(r["canonical_url"], quote=True)
-    return f'▪ <a href="{url}"><b>{escape(r["title"][:TITLE_MAX])}</b></a>\n   {meta}'
+    return f'{r.get("emoji", "▪")} <a href="{url}"><b>{escape(r["title"][:TITLE_MAX])}</b></a>\n   {meta}'
 
 
 def _category_text(rows: list[dict], rule: dict, key: str, tz, now, summary_items: int) -> tuple[str, list[dict]]:

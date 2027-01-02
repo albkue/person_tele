@@ -3,7 +3,7 @@ import html
 import logging
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -13,7 +13,8 @@ from src.notifiers import telegram
 from src.notifiers.formatter import build_messages
 from src.collectors import COLLECTORS
 from src.collectors.base import JOBS_CATEGORY, USER_AGENT, Fetcher, Job
-from src.processors.ranker import matches, select
+from src.processors.filter import select_jobs, title_relevant
+from src.processors.ranker import select
 from src.storage import Storage
 
 log = logging.getLogger("digest")
@@ -61,10 +62,9 @@ def run(slot: str | None, dry_run: bool) -> None:
     db = Storage(env["db_path"])
 
     sources = [s for s in cfg["sources"] if s.get("enabled", True)]
-    jobs_rule = cfg["categories"].get(JOBS_CATEGORY, {})
     with httpx.Client(timeout=40, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
         ok, failed, fetched, alerts = collect(
-            sources, Fetcher(client), db, lambda title: matches(title, jobs_rule))
+            sources, Fetcher(client), db, lambda title: title_relevant(title, cfg["jobs"]))
         for alert in alerts:
             if dry_run:
                 print(alert)
@@ -76,9 +76,12 @@ def run(slot: str | None, dry_run: bool) -> None:
         backlog = [r for r in db.undelivered() if r["source_name"] in weights]
         source_age = {s["name"]: s["max_age_hours"] for s in sources if "max_age_hours" in s}
         max_age = cfg["digest"]["max_age_hours"]
-        selected = select(backlog, cfg["categories"], weights, cfg["digest"]["max_total_items"],
+        news = [r for r in backlog if r["category"] != JOBS_CATEGORY]
+        selected = select(news, cfg["categories"], weights, cfg["digest"]["max_total_items"],
                           max_age_hours=max_age, source_age=source_age,
                           more_per_category=cfg["digest"]["more_per_category"])
+        selected += select_jobs([r for r in backlog if r["category"] == JOBS_CATEGORY], cfg["jobs"],
+                                datetime.now(timezone.utc), now.date(), max_age, source_age)
         # category whose priority_slot matches this slot goes first (jobs in the morning)
         order = sorted(cfg["categories"], key=lambda c: cfg["categories"][c].get("priority_slot") != slot)
         header = f"<b>{slot.title()} digest</b> · {now:%a %d %b %H:%M} · {sum(not r['more'] for r in selected)} top + {sum(r['more'] for r in selected)} more"
