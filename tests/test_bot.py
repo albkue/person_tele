@@ -89,7 +89,7 @@ def test_weekly_stats_count_and_send_once_a_week(bot):
 
 
 def test_digest_is_idempotent(bot, monkeypatch):
-    monkeypatch.setattr("src.main.collect", lambda *a: (0, 0, 0, []))
+    monkeypatch.setattr("src.main.collect", lambda *a: (0, 0, 0, 0, []))
     bot.cfg["sources"] = [{"name": "s", "category": "C2_JOBS"}]
     add_job(bot)
     sent = []

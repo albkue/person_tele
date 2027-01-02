@@ -53,7 +53,7 @@ level:
 exclude:   # title only
   en: ["senior", "sr", "lead", "manager", "head", "director", "chief", "principal", "architect",
        "sales", "marketing", "teacher", "lecturer", "hardware repair", "repair technician", "data entry",
-       "business developer", "business development", "QA/QC"]
+       "business developer", "business development", "QA/QC", "QC"]
   km: ["ប្រធាន", "អ្នកគ្រប់គ្រង", "ផ្នែកលក់", "ទីផ្សារ", "គ្រូបង្រៀន", "ជួសជុល", "បញ្ចូលទិន្នន័យ", "ប្រមូលទិន្នន័យ"]
 
 skills: ["SQL", "Python", "Spark", "Kafka", "Airflow", "dbt", "PostgreSQL", "MySQL", "Redis", "Docker",

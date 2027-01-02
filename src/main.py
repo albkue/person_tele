@@ -35,9 +35,12 @@ def tag_job(job: Job, cfg: dict) -> None:
     job.skills = ",".join(skills_in(f"{job.title} {job.raw_text}", cfg))
 
 
-def collect(sources: list[dict], fetcher: Fetcher, db: Storage, jobs_cfg: dict) -> tuple[int, int, int, list[str]]:
-    """Run every collector; one bad source never stops the rest. Returns ok, failed, new, alerts."""
-    ok = failed = new = 0
+def collect(sources: list[dict], fetcher: Fetcher, db: Storage, jobs_cfg: dict) -> tuple[int, int, int, int, list[str]]:
+    """Run every collector; one bad source never stops the rest.
+
+    Returns ok, failed, fetched, new, alerts.
+    """
+    ok = failed = fetched = new = 0
     alerts = []
     for s in sources:
         found = 0
@@ -45,6 +48,7 @@ def collect(sources: list[dict], fetcher: Fetcher, db: Storage, jobs_cfg: dict) 
             collector = COLLECTORS[s["type"]](s, fetcher)
             items = collector.collect()
             found = len(items)
+            fetched += found
             fresh = [i for i in items if isinstance(i, Job)
                      and not db.has(i.url_hash) and title_relevant(i.title, jobs_cfg)]
             for job in fresh[:DETAIL_LIMIT]:
@@ -65,7 +69,7 @@ def collect(sources: list[dict], fetcher: Fetcher, db: Storage, jobs_cfg: dict) 
         log.info("source=%s fetched=%d", s["name"], found)
         if s["category"] == JOBS_CATEGORY and db.record_count(s["name"], found) == ZERO_ALERT_AT:
             alerts.append(f"⚠️ {s['name']} returned 0 jobs {ZERO_ALERT_AT} runs in a row")
-    return ok, failed, new, alerts
+    return ok, failed, fetched, new, alerts
 
 
 class Bot:
@@ -98,7 +102,7 @@ class Bot:
         slot = slot or ("morning" if f"{self.now:%H:%M}" < evening else "evening")
         jobs_cfg = self.jobs_cfg()
         sources = [s for s in cfg["sources"] if s.get("enabled", True)]
-        ok, failed, fetched, alerts = collect(sources, Fetcher(client), db, jobs_cfg)
+        ok, failed, fetched, new, alerts = collect(sources, Fetcher(client), db, jobs_cfg)
         for alert in alerts:
             self.send(client, html.escape(alert))
 
@@ -107,11 +111,13 @@ class Bot:
         backlog = [r for r in db.undelivered() if r["source_name"] in weights]
         source_age = {s["name"]: s["max_age_hours"] for s in sources if "max_age_hours" in s}
         max_age = digest["max_age_hours"]
-        news = select([r for r in backlog if r["category"] != JOBS_CATEGORY], cfg["categories"], weights,
+        news_rows = [r for r in backlog if r["category"] != JOBS_CATEGORY]
+        job_rows = [r for r in backlog if r["category"] == JOBS_CATEGORY]
+        news = select(news_rows, cfg["categories"], weights,
                       digest["max_total_items"], max_age_hours=max_age, source_age=source_age,
                       more_per_category=digest["more_per_category"],
                       exclude=digest["exclude_keywords"], per_source=digest["per_source"])
-        rows = dedupe_jobs([r for r in backlog if r["category"] == JOBS_CATEGORY], db.delivered_jobs())
+        rows = dedupe_jobs(job_rows, db.delivered_jobs())
         jobs = select_jobs(rows, jobs_cfg, datetime.now(timezone.utc), self.now.date(), max_age, source_age)
 
         header = f"<b>{slot.title()} digest</b> · {self.now:%a %d %b}"
@@ -130,8 +136,9 @@ class Bot:
         db.purge(digest["retention_days"])
         ms = int((time.monotonic() - start) * 1000)
         db.log_run(slot, ok, failed, fetched, sent, ms)
-        log.info("run done slot=%s sources_ok=%d sources_failed=%d fetched_new=%d news=%d jobs=%d sent=%d %dms",
-                 slot, ok, failed, fetched, len(news), len(jobs), sent, ms)
+        log.info("run done slot=%s sources_ok=%d sources_failed=%d fetched=%d new=%d deduped=%d filtered=%d"
+                 " sent=%d %dms", slot, ok, failed, fetched, new, len(job_rows) - len(rows),
+                 len(news_rows) - len(news) + len(rows) - len(jobs), sent, ms)
 
     def open_jobs(self, client: httpx.Client) -> None:
         since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat(timespec="seconds")
