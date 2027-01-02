@@ -9,6 +9,12 @@ def _hits(text: str, keywords: list[str]) -> int:
     return sum(1 for k in keywords if re.search(rf"\b{re.escape(k.lower())}\b", text))
 
 
+def matches(title: str, rule: dict) -> bool:
+    """Does a job title look relevant enough to be worth fetching its detail page?"""
+    text = title.lower()
+    return bool(_hits(text, rule.get("include_keywords", []))) and not _hits(text, rule.get("exclude_keywords", []))
+
+
 def _recency(published_at: str | None, now: datetime) -> float:
     if not published_at:
         return 0.0

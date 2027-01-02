@@ -91,8 +91,8 @@ sources:
 
   - name: "BongThom Jobs"
     max_age_hours: 36  # source gives date only, not time
-    type: "rss"
-    url: "https://bongthom.com/rss.xml"
+    type: "bongthom"
+    url: "https://www.bongthom.com/rss.xml"
     category: "C2_JOBS"
     weight: 1.2
     enabled: true
@@ -156,7 +156,7 @@ sources:
     enabled: true
 
   - name: "JobNet IT Jobs"
-    type: "html_links"
+    type: "jobnet"
     url: "https://www.jobnet.com.kh/jobs/it-hardware-software/c-17"
     link_selector: "a[href^='/job/']"
     category: "C2_JOBS"
@@ -192,6 +192,20 @@ sources:
     type: "camhr"
     url: "https://www.camhr.com/a/job"
     pages: 3
+    category: "C2_JOBS"
+    weight: 1.0
+    enabled: true
+
+  - name: "HR Khmer"
+    type: "hrkhmer"
+    url: "https://hrkhmer.com/wp-json/wp/v2/jobs?per_page=20&_embed=wp:term"
+    category: "C2_JOBS"
+    weight: 1.1
+    enabled: true
+
+  - name: "HR Khmer (Telegram)"
+    type: "telegram_channel"
+    url: "https://t.me/s/hrkhmerjob"
     category: "C2_JOBS"
     weight: 1.0
     enabled: true

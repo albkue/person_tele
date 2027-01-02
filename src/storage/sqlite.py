@@ -41,6 +41,16 @@ def now_utc() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+# columns added after the first release; applied to existing databases on open
+NEW_COLUMNS = {
+    "items": ["company TEXT", "location TEXT", "close_date TEXT", "salary TEXT",
+              "experience_years INTEGER", "language TEXT", "raw_text TEXT"],
+    "source_health": ["zero_streak INTEGER DEFAULT 0"],
+}
+JOB_FIELDS = ("company", "location", "close_date", "salary", "experience_years", "language", "raw_text")
+RAW_TEXT_MAX = 4000  # the database is committed to git, keep it small
+
+
 class SqliteStorage:
     def __init__(self, path: str):
         if path != ":memory:":
@@ -48,21 +58,42 @@ class SqliteStorage:
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        for table, columns in NEW_COLUMNS.items():
+            have = {r["name"] for r in self.db.execute(f"PRAGMA table_info({table})")}
+            for col in columns:
+                if col.split()[0] not in have:
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN {col}")
 
     def insert_items(self, items) -> int:
         """Insert new items; existing url_hash ignored. Returns count inserted."""
         n = 0
         with self.db:
             for it in items:
+                row = {"url_hash": it.url_hash, "source_name": it.source_name,
+                       "category": it.category, "title": it.title,
+                       "canonical_url": it.canonical_url, "summary": it.summary,
+                       "published_at": it.published_at, "fetched_at": now_utc()}
+                row |= {f: getattr(it, f) for f in JOB_FIELDS if hasattr(it, f)}
+                if row.get("raw_text"):
+                    row["raw_text"] = row["raw_text"][:RAW_TEXT_MAX]
                 cur = self.db.execute(
-                    "INSERT OR IGNORE INTO items (url_hash, source_name, category, title,"
-                    " canonical_url, summary, published_at, fetched_at)"
-                    " VALUES (?,?,?,?,?,?,?,?)",
-                    (it.url_hash, it.source_name, it.category, it.title,
-                     it.canonical_url, it.summary, it.published_at, now_utc()),
-                )
+                    f"INSERT OR IGNORE INTO items ({', '.join(row)})"
+                    f" VALUES ({', '.join('?' * len(row))})", tuple(row.values()))
                 n += cur.rowcount
         return n
+
+    def has(self, url_hash: str) -> bool:
+        return self.db.execute("SELECT 1 FROM items WHERE url_hash=?", (url_hash,)).fetchone() is not None
+
+    def record_count(self, source: str, found: int) -> int:
+        """Track runs in a row where a source returned nothing."""
+        with self.db:
+            self.db.execute("INSERT OR IGNORE INTO source_health (source_name) VALUES (?)", (source,))
+            self.db.execute(
+                "UPDATE source_health SET zero_streak = CASE WHEN ? = 0 THEN COALESCE(zero_streak, 0) + 1"
+                " ELSE 0 END WHERE source_name=?", (found, source))
+        return self.db.execute(
+            "SELECT zero_streak FROM source_health WHERE source_name=?", (source,)).fetchone()[0]
 
     def undelivered(self) -> list[dict]:
         rows = self.db.execute("SELECT * FROM items WHERE delivered_at IS NULL")

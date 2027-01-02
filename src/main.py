@@ -1,4 +1,5 @@
 import argparse
+import html
 import logging
 import sys
 import time
@@ -10,15 +11,44 @@ import httpx
 from src.config import load_config
 from src.notifiers import telegram
 from src.notifiers.formatter import build_messages
-from src.collectors import camhr, html_links, json_api, rss, telegram_web
-from src.collectors.base import with_retry
-from src.processors.ranker import select
+from src.collectors import COLLECTORS
+from src.collectors.base import JOBS_CATEGORY, USER_AGENT, Fetcher, Job
+from src.processors.ranker import matches, select
 from src.storage import Storage
 
 log = logging.getLogger("digest")
-FETCHERS = {"camhr": camhr.fetch, "rss": rss.fetch, "json_api": json_api.fetch,
-            "telegram_channel": telegram_web.fetch, "html_links": html_links.fetch}
-ALERT_AFTER = 3
+ZERO_ALERT_AT = 3
+DETAIL_LIMIT = 30  # job detail pages per source per run
+
+
+def collect(sources: list[dict], fetcher: Fetcher, db: Storage, wants_detail) -> tuple[int, int, int, list[str]]:
+    """Run every collector; one bad source never stops the rest. Returns ok, failed, new, alerts."""
+    ok = failed = new = 0
+    alerts = []
+    for s in sources:
+        found = 0
+        try:
+            collector = COLLECTORS[s["type"]](s, fetcher)
+            items = collector.collect()
+            found = len(items)
+            fresh = [i for i in items if isinstance(i, Job)
+                     and not db.has(i.url_hash) and wants_detail(i.title)]
+            for job in fresh[:DETAIL_LIMIT]:
+                try:
+                    collector.enrich(job)
+                except Exception as e:  # keep the job, just without details
+                    log.warning("source %s: no details for %s: %r", s["name"], job.url, e)
+            new += db.insert_items(items)
+            db.record_health(s["name"], None)
+            ok += 1
+        except Exception as e:
+            failed += 1
+            streak = db.record_health(s["name"], repr(e))
+            log.warning("source %s failed (%d in a row): %r", s["name"], streak, e)
+        log.info("source=%s fetched=%d", s["name"], found)
+        if s["category"] == JOBS_CATEGORY and db.record_count(s["name"], found) == ZERO_ALERT_AT:
+            alerts.append(f"⚠️ {s['name']} returned 0 jobs {ZERO_ALERT_AT} runs in a row")
+    return ok, failed, new, alerts
 
 
 def run(slot: str | None, dry_run: bool) -> None:
@@ -30,21 +60,16 @@ def run(slot: str | None, dry_run: bool) -> None:
     env = cfg["env"]
     db = Storage(env["db_path"])
 
-    ok = failed = fetched = 0
     sources = [s for s in cfg["sources"] if s.get("enabled", True)]
-    with httpx.Client(timeout=15, follow_redirects=True,
-                      headers={"User-Agent": "news-digest-bot/0.1"}) as client:
-        for s in sources:
-            try:
-                items = with_retry(lambda: FETCHERS[s["type"]](s, client))
-                fetched += db.insert_items(items)
-                db.record_health(s["name"], None)
-                ok += 1
-            except Exception as e:  # one bad source must never stop the run
-                failed += 1
-                streak = db.record_health(s["name"], repr(e))
-                level = logging.ERROR if streak >= ALERT_AFTER else logging.WARNING
-                log.log(level, "source %s failed (%d in a row): %r", s["name"], streak, e)
+    jobs_rule = cfg["categories"].get(JOBS_CATEGORY, {})
+    with httpx.Client(timeout=40, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+        ok, failed, fetched, alerts = collect(
+            sources, Fetcher(client), db, lambda title: matches(title, jobs_rule))
+        for alert in alerts:
+            if dry_run:
+                print(alert)
+            else:
+                telegram.send_message(client, env["token"], env["chat_id"], html.escape(alert))
 
         weights = {s["name"]: s.get("weight", 1.0) for s in sources}
         # drop backlog from sources since removed/disabled
