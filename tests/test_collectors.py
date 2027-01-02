@@ -62,3 +62,14 @@ def test_failing_source_does_not_stop_others_and_alerts_once_on_third_zero():
         ok, failed, _, _, new_alerts = collect(sources, fetcher(handler), db, load_config()["jobs"])
         alerts += new_alerts
     assert (ok, failed) == (1, 1) and len(alerts) == 1 and "bad" in alerts[0]
+
+
+def test_jobify_list_and_detail():
+    from src.collectors.jobify import parse_detail as detail, parse_jobs
+    post = {"id": 7, "job_title": "Data Engineer", "created_at": "2026-12-08T02:36:45.000Z",
+            "closing_date": "2027-04-30T00:00:00.000Z", "job_level": "Senior Level", "city_province": "Phnom Penh",
+            "salary": "$1500 ~ $2500", "max_salary": 2500, "skills": ["Docker"], "company_name": None}
+    (job,) = parse_jobs(SRC, {"job_posts": {"data": [post]}})
+    assert (job.url, job.close_date, job.experience_years) == ("https://jobify.works/jobs/7", "2027-04-30", 5)
+    detail(job, {"job_post": {"responsible": "<p>SQL</p>", "exp_year": "1 Year +"}})
+    assert job.experience_years == 1 and "Docker SQL" in job.raw_text

@@ -9,7 +9,7 @@ digest:
   # only items posted within this window are sent (digest gaps are 10.5h and 13.5h)
   max_age_hours: 14
   # any of these words drops a news item
-  exclude_keywords: ["crypto", "bitcoin", "ethereum", "nft", "sponsored", "deal", "discount", "black friday",
+  exclude_keywords: ["crypto", "cryptocurrency", "bitcoin", "ethereum", "nft", "sponsored", "deal", "discount", "black friday",
                      "unboxing", "hands-on", "review:", "iphone", "galaxy", "smartphone", "headphones",
                      "earbuds", "smartwatch", "celebrity"]
 
@@ -233,13 +233,12 @@ sources:
     max_age_hours: 36
     enabled: true
 
-  - name: "Khmer Times Tech"
-    tag: "Khmer Times"
+  - name: "Google News Cambodia tech"
+    tag: "Google News"
     type: "rss"
-    url: "https://www.khmertimeskh.com/tag/technology/feed/"
+    url: "https://news.google.com/rss/search?q=Cambodia+(technology+OR+startup+OR+fintech+OR+%22digital+economy%22)+when:2d&hl=en-US&gl=US&ceid=US:en"
     category: "KHTECH"
     weight: 1.0
-    max_age_hours: 36
     enabled: true
 
   - name: "Cambodia Investment Review"
@@ -315,12 +314,13 @@ sources:
     weight: 1.1
     enabled: true
 
-  - name: "JobNet IT Jobs"
-    type: "jobnet"
-    url: "https://www.jobnet.com.kh/jobs/it-hardware-software/c-17"
-    link_selector: "a[href^='/job/']"
+  - name: "Jobify"
+    tag: "Jobify"
+    type: "jobify"
+    url: "https://api-v1.jobify.works/api/v1/jobposts?page=1"
     category: "C2_JOBS"
-    weight: 1.0
+    weight: 1.1
+    max_age_hours: 36
     enabled: true
 
   - name: "Khmer Online Jobs (Programming)"

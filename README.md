@@ -90,7 +90,7 @@ One file per source type in `src/collectors/`. To add a source with an existing 
 | `camhr.py` | `api.camhr.com/v1.0.0/jobs/simple/page-query` and `/jobs/{id}` (undocumented) | DevTools > Network on camhr.com/a/job, copy the new URLs |
 | `bongthom.py` | `/rss.xml`; detail `time[datetime]` and `.break-word.panel` | check `<item>` in the feed, re-inspect the two selectors |
 | `hrkhmer.py` | `/wp-json/wp/v2/jobs?_embed=wp:term` | `/wp-json/wp/v2/types` shows the post type |
-| `jobnet.py` | listing links `a[href^='/job/']` | change `url` or `link_selector`. **Not verified: site returned 522** |
+| `jobify.py` | `api-v1.jobify.works/api/v1/jobposts` and `/jobposts/{id}` | DevTools > Network on jobify.works/jobs, copy the new URLs |
 | `telegram_web.py` | `t.me/s/<channel>`: `.tgme_widget_message_text`, `.tgme_widget_message_date time` | re-inspect those classes |
 | `html_links.py` | Smart Axiata, KhmerOnlineJobs: `link_selector` in YAML | change the selector |
 | `rss.py` | any RSS or Atom feed | check the feed URL |
