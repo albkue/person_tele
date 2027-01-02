@@ -4,8 +4,8 @@ from src.processors.ranker import select
 
 NOW = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
 CATS = {
-    "A": {"max_items": 2, "include_keywords": ["go", "kafka"], "exclude_keywords": ["nft"]},
-    "B": {"max_items": 5, "include_keywords": [], "exclude_keywords": []},
+    "A": {"max_items": 2, "include_keywords": ["golang", "kafka"]},
+    "B": {"max_items": 5, "include_keywords": []},
 }
 
 
@@ -14,19 +14,21 @@ def row(i, cat, title, pub="2026-01-01T11:00:00+00:00", src="s"):
             "published_at": pub, "source_name": src, "canonical_url": f"http://x/{i}"}
 
 
-def test_include_exclude_and_word_boundary():
-    rows = [row(1, "A", "Learning Go"), row(2, "A", "Google news"), row(3, "A", "Go nft"),
+def test_general_sources_are_classified_by_keyword_and_excluded_words_dropped():
+    rows = [row(1, "NEWS", "Kafka internals"), row(2, "NEWS", "Gardening"), row(3, "NEWS", "Kafka nft"),
             row(4, "B", "anything")]
-    ids = [r["id"] for r in select(rows, CATS, {}, 15, NOW)]
-    assert ids == [1, 4]
+    out = select(rows, CATS, {}, 15, NOW, exclude=["nft"])
+    assert [(r["id"], r["category"]) for r in out] == [(1, "A"), (4, "B")]
 
 
-def test_category_cap_total_cap_and_weight():
-    rows = [row(i, "A", "go kafka") for i in range(5)]
+def test_category_cap_total_cap_and_per_source_cap():
+    rows = [row(i, "A", "golang kafka") for i in range(5)]
     assert len(select(rows, CATS, {}, 15, NOW)) == 2
-    rows = [row(1, "A", "go"), row(2, "A", "go kafka"), row(3, "B", "x"), row(4, "B", "y")]
+    rows = [row(1, "A", "golang"), row(2, "A", "golang kafka"), row(3, "B", "x"), row(4, "B", "y")]
     assert len(select(rows, CATS, {}, 3, NOW)) == 3  # total cap
     assert sorted(r["category"] for r in select(rows, CATS, {}, 2, NOW)) == ["A", "B"]  # round-robin
+    rows = [row(i, "B", "x") for i in range(6)]
+    assert len(select(rows, CATS, {}, 15, NOW, per_source=3)) == 3
 
 
 def test_more_bucket_holds_the_overflow():

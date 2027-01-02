@@ -81,7 +81,8 @@ def run(slot: str | None, dry_run: bool) -> None:
         news = [r for r in backlog if r["category"] != JOBS_CATEGORY]
         selected = select(news, cfg["categories"], weights, cfg["digest"]["max_total_items"],
                           max_age_hours=max_age, source_age=source_age,
-                          more_per_category=cfg["digest"]["more_per_category"])
+                          more_per_category=cfg["digest"]["more_per_category"],
+                          exclude=cfg["digest"]["exclude_keywords"], per_source=cfg["digest"]["per_source"])
         jobs = dedupe_jobs([r for r in backlog if r["category"] == JOBS_CATEGORY], db.delivered_jobs())
         selected += select_jobs(jobs, cfg["jobs"],
                                 datetime.now(timezone.utc), now.date(), max_age, source_age)
