@@ -1,11 +1,10 @@
 from datetime import datetime, timezone
 
 import feedparser
-import httpx
 from bs4 import BeautifulSoup
 
-from src.ingestion.base import Item, make_item
-from src.processing.normalize import to_utc_iso
+from src.collectors.base import Collector, Item, make_item
+from src.processors.normalize import to_utc_iso
 
 
 def parse_feed(source: dict, content: bytes | str) -> list[Item]:
@@ -24,7 +23,9 @@ def parse_feed(source: dict, content: bytes | str) -> list[Item]:
     return items
 
 
-def fetch(source: dict, client: httpx.Client) -> list[Item]:
-    r = client.get(source["url"])
-    r.raise_for_status()
-    return parse_feed(source, r.content)
+class RssCollector(Collector):
+    type = "rss"
+    robots = False
+
+    def collect(self) -> list[Item]:
+        return parse_feed(self.source, self.get(self.source["url"]).content)

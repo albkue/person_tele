@@ -1,5 +1,5 @@
-from src.ingestion.base import Item
-from src.storage import Storage
+from src.collectors.base import Item
+from src.storage import SqliteStorage as Storage
 
 
 def item(url):

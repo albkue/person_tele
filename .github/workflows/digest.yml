@@ -1,10 +1,19 @@
 name: digest
 on:
-  # Triggered on schedule by cron-job.org (07:00 and 17:30 Asia/Phnom_Penh)
-  # via workflow_dispatch; GitHub's built-in cron was unreliable/duplicate.
+  # Triggered by cron-job.org (07:00 and 17:30 Asia/Phnom_Penh, plus Sunday 08:00 with job=weekly)
+  # and by the Cloudflare Worker for chat commands. GitHub's built-in cron was unreliable.
   workflow_dispatch:
+    inputs:
+      job:
+        description: digest, weekly or command
+        default: digest
+      command:
+        description: chat command, e.g. /jobs
+        default: ""
 
-concurrency: digest
+concurrency:
+  group: digest
+  queue: max  # the default drops older waiting runs, which could lose a scheduled digest
 
 permissions:
   contents: write
@@ -14,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # State (SQLite file) lives on an orphan `state` branch. Create it once, see CLAUDE.md.
+      # State (SQLite file) lives on an orphan `state` branch. Create it once, see README.
       - uses: actions/checkout@v4
         with:
           ref: state
@@ -23,10 +32,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install .
-      - run: python -m src.main
+      # inputs go through env, never into the shell line
+      - run: python -m src.main --job "$JOB" --command "$COMMAND"
         env:
+          JOB: ${{ inputs.job || 'digest' }}
+          COMMAND: ${{ inputs.command }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WORKER_URL: ${{ secrets.WORKER_URL }}
+          WORKER_SECRET: ${{ secrets.WORKER_SECRET }}
           DB_PATH: state/news_digest.db
       - name: Persist state
         if: always()

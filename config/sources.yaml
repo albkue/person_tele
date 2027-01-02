@@ -1,142 +1,302 @@
 digest:
   timezone: "Asia/Phnom_Penh"
-  max_total_items: 10   # items shown per digest
-  more_per_category: 6  # extra lower-ranked items per category, collapsed under "More"
-  summary_items: 2      # top N items per category get a 1-sentence summary
+  send_times: {morning: "07:00", evening: "17:30"}  # keep in step with cron-job.org
+  max_total_items: 10   # news items shown per digest
+  more_per_category: 3  # lower-ranked news per category, collapsed under "More"
+  per_source: 3         # news items per source per run
+  weekly_stats: true    # sent when cron-job.org calls the weekly job (Sunday 08:00)
   retention_days: 90
   # only items posted within this window are sent (digest gaps are 10.5h and 13.5h)
   max_age_hours: 14
+  # any of these words drops a news item
+  exclude_keywords: ["crypto", "bitcoin", "ethereum", "nft", "sponsored", "deal", "discount", "black friday",
+                     "unboxing", "hands-on", "review:", "iphone", "galaxy", "smartphone", "headphones",
+                     "earbuds", "smartwatch", "celebrity"]
 
+# A source with `category: NEWS` is sorted into the first category below whose keywords match
+# (no match = dropped). A source with a category key here is trusted and always goes there.
 categories:
-  C1_TECH:
-    label: "Tech"
-    emoji: "💻"
-    max_items: 6
-    include_keywords: ["backend", "distributed", "database", "kafka", "go", "python", "architecture", "postgres", "sqlite", "data engineering", "etl", "spark", "airflow", "dbt", "data pipeline", "data warehouse", "lakehouse", "ai", "llm", "machine learning", "agent", "security", "vulnerability", "devops", "kubernetes", "docker", "cloud", "observability", "ci/cd"]
-    exclude_keywords: ["crypto", "nft", "sponsored"]
-  C3_TECHNEWS:
-    label: "Tech News"
-    emoji: "📰"
+  KHTECH:
+    label: "Cambodia tech"
+    emoji: "🇰🇭"
+    max_items: 3
+    include_keywords: ["cambodia", "cambodian", "phnom penh"]
+  AITOOLS:
+    label: "AI coding tools"
+    emoji: "🤖"
+    max_items: 4
+    include_keywords: ["copilot", "claude code", "cursor", "codex", "coding agent", "ai coding", "agentic coding", "code assistant", "mcp"]
+  DATA:
+    label: "Data engineering"
+    emoji: "🗄"
     max_items: 5
-    include_keywords: []
-    exclude_keywords: ["crypto", "bitcoin", "nft", "sponsored", "deal", "deals", "discount"]
+    include_keywords: ["data engineering", "data pipeline", "spark", "kafka", "flink", "airflow", "dbt", "etl", "cdc", "change data capture", "data warehouse", "lakehouse", "iceberg", "clickhouse", "duckdb", "postgres", "postgresql", "sqlite", "database"]
+  ML:
+    label: "ML, MLOps, vision"
+    emoji: "🧠"
+    max_items: 4
+    include_keywords: ["machine learning", "ML", "AI", "llm", "mlops", "computer vision", "pytorch", "inference", "embedding", "diffusion", "neural", "model training"]
+  CLOUD:
+    label: "Cloud free tier and students"
+    emoji: "☁️"
+    max_items: 3
+    include_keywords: ["free tier", "free credits", "student developer pack", "for students", "student offer", "github education"]
+  CAREER:
+    label: "Career and hiring"
+    emoji: "🎓"
+    max_items: 3
+    include_keywords: ["career", "hiring", "interview", "internship", "junior developer", "layoffs"]
+  BACKEND:
+    label: "Backend and distributed systems"
+    emoji: "⚙️"
+    max_items: 5
+    include_keywords: ["backend", "distributed", "microservice", "golang", "python", "java", "rust", "api", "architecture", "scalability", "latency", "kubernetes", "docker", "devops", "observability", "cache", "queue", "concurrency", "security", "vulnerability"]
   C2_JOBS:
     label: "Jobs & Internships (Cambodia)"
     emoji: "💼"
     priority_slot: morning
-    max_items: 6
-    # must look like a tech role...
-    include_keywords: ["software", "developer", "backend", "back-end", "programmer", "devops", "full-stack", "fullstack", "python", "java", "golang", "node", "laravel", "php", "qa", "tester", "information technology", "it", "ict", "system administrator", "database", "mobile app", "data engineer", "data engineering", "etl", "data pipeline", "big data", "sql", "spark", "airflow"]
-    # ...and must not be senior (titles here bundle roles, so manager/lead are NOT excluded)
-    exclude_keywords: ["senior", "director", "chief", "principal", "architect"]
-    # entry/intern signals only raise the score
-    boost_keywords: ["intern", "internship", "junior", "entry level", "entry-level", "fresh graduate", "fresher", "graduate", "trainee"]
+    # keywords, scores and limits for jobs are in config/jobs.yaml
 
 sources:
-  - name: "Hacker News Best"
-    type: "rss"
-    url: "https://hnrss.org/best"
-    category: "C1_TECH"
+
+  - name: "Hacker News"
+    tag: "HN"
+    type: "hn"
+    url: "https://news.ycombinator.com/best"
+    category: "NEWS"
     weight: 1.2
+    min_points: 100
+    scan: 40
+    enabled: true
+
+  - name: "Dev.to"
+    tag: "Dev.to"
+    type: "devto"
+    url: "https://dev.to/api/articles?top=1&per_page=30"
+    category: "NEWS"
+    weight: 0.9
     enabled: true
 
   - name: "Lobsters"
+    tag: "Lobsters"
     type: "rss"
     url: "https://lobste.rs/rss"
-    category: "C1_TECH"
-    weight: 1.0
-    enabled: true
-
-  - name: "Cloudflare Blog"
-    type: "rss"
-    url: "https://blog.cloudflare.com/rss/"
-    category: "C1_TECH"
+    category: "NEWS"
     weight: 1.0
     enabled: true
 
   - name: "InfoQ"
+    tag: "InfoQ"
     type: "rss"
     url: "https://www.infoq.com/feed/"
-    category: "C1_TECH"
+    category: "NEWS"
     weight: 1.0
     enabled: true
 
-  - name: "GitHub Blog"
+  - name: "Cloudflare Blog"
+    tag: "Cloudflare"
     type: "rss"
-    url: "https://github.blog/feed/"
-    category: "C1_TECH"
+    url: "https://blog.cloudflare.com/rss/"
+    category: "BACKEND"
     weight: 1.0
     enabled: true
 
   - name: "Netflix Tech Blog"
+    tag: "Netflix"
     type: "rss"
     url: "https://netflixtechblog.com/feed"
-    category: "C1_TECH"
-    weight: 1.0
+    category: "BACKEND"
+    weight: 1.1
+    max_age_hours: 36
     enabled: true
 
   - name: "Meta Engineering"
+    tag: "Meta"
     type: "rss"
     url: "https://engineering.fb.com/feed/"
-    category: "C1_TECH"
+    category: "NEWS"
     weight: 1.0
+    max_age_hours: 36
     enabled: true
 
-  - name: "Stack Overflow Blog"
+  - name: "GitHub Engineering"
+    tag: "GitHub"
     type: "rss"
-    url: "https://stackoverflow.blog/feed/"
-    category: "C1_TECH"
+    url: "https://github.blog/engineering/feed/"
+    category: "BACKEND"
+    weight: 1.1
+    max_age_hours: 36
+    enabled: true
+
+  - name: "Slack Engineering"
+    tag: "Slack"
+    type: "rss"
+    url: "https://slack.engineering/feed/"
+    category: "BACKEND"
+    weight: 1.0
+    max_age_hours: 36
+    enabled: true
+
+  - name: "Spotify Engineering"
+    tag: "Spotify"
+    type: "rss"
+    url: "https://engineering.atspotify.com/feed/"
+    category: "BACKEND"
+    weight: 1.0
+    max_age_hours: 36
+    enabled: true
+
+  - name: "Hugging Face"
+    tag: "HF"
+    type: "rss"
+    url: "https://huggingface.co/blog/feed.xml"
+    category: "ML"
+    weight: 1.1
+    max_age_hours: 36
+    enabled: true
+
+  - name: "PyImageSearch"
+    tag: "PyImageSearch"
+    type: "rss"
+    url: "https://pyimagesearch.com/feed/"
+    category: "ML"
+    weight: 1.0
+    max_age_hours: 36
+    enabled: true
+
+  - name: "Debezium"
+    tag: "Debezium"
+    type: "rss"
+    url: "https://debezium.io/blog.atom"
+    category: "DATA"
+    weight: 1.0
+    max_age_hours: 36
+    enabled: true
+
+  - name: "Confluent"
+    tag: "Confluent"
+    type: "rss"
+    url: "https://www.confluent.io/rss.xml"
+    category: "DATA"
+    weight: 1.0
+    max_age_hours: 36
+    enabled: true
+
+  - name: "Databricks"
+    tag: "Databricks"
+    type: "rss"
+    url: "https://www.databricks.com/feed"
+    category: "DATA"
+    weight: 0.9
+    max_age_hours: 36
+    enabled: true
+
+  - name: "Simon Willison"
+    tag: "Simon W"
+    type: "rss"
+    url: "https://simonwillison.net/atom/everything/"
+    category: "AITOOLS"
+    weight: 1.1
+    enabled: true
+
+  - name: "GitHub Copilot"
+    tag: "Copilot"
+    type: "rss"
+    url: "https://github.blog/changelog/label/copilot/feed/"
+    category: "AITOOLS"
     weight: 0.9
     enabled: true
 
-  - name: "BongThom Jobs"
-    max_age_hours: 36  # source gives date only, not time
+  - name: "AWS Developer Tools"
+    tag: "AWS"
     type: "rss"
-    url: "https://bongthom.com/rss.xml"
-    category: "C2_JOBS"
-    weight: 1.2
+    url: "https://aws.amazon.com/blogs/developer/feed/"
+    category: "NEWS"
+    weight: 1.0
+    max_age_hours: 36
+    enabled: true
+
+  - name: "Google Developers"
+    tag: "Google"
+    type: "rss"
+    url: "https://developers.googleblog.com/feeds/posts/default"
+    category: "NEWS"
+    weight: 1.0
+    enabled: true
+
+  - name: "GitHub Career"
+    tag: "GitHub"
+    type: "rss"
+    url: "https://github.blog/developer-skills/career-growth/feed/"
+    category: "CAREER"
+    weight: 1.0
+    max_age_hours: 36
+    enabled: true
+
+  - name: "Khmer Times Tech"
+    tag: "Khmer Times"
+    type: "rss"
+    url: "https://www.khmertimeskh.com/tag/technology/feed/"
+    category: "KHTECH"
+    weight: 1.0
+    max_age_hours: 36
+    enabled: true
+
+  - name: "Cambodia Investment Review"
+    tag: "CIR"
+    type: "rss"
+    url: "https://cambodiainvestmentreview.com/category/technology/feed/"
+    category: "KHTECH"
+    weight: 1.0
+    max_age_hours: 36
     enabled: true
 
   - name: "TechCrunch"
+    tag: "TechCrunch"
     type: "rss"
     url: "https://techcrunch.com/feed/"
-    category: "C3_TECHNEWS"
+    category: "NEWS"
     weight: 1.0
     enabled: true
 
   - name: "Ars Technica"
+    tag: "Ars"
     type: "rss"
     url: "https://feeds.arstechnica.com/arstechnica/index"
-    category: "C3_TECHNEWS"
-    weight: 1.1
-    enabled: true
-
-  - name: "The Verge"
-    type: "rss"
-    url: "https://www.theverge.com/rss/index.xml"
-    category: "C3_TECHNEWS"
+    category: "NEWS"
     weight: 1.0
     enabled: true
 
   - name: "The Register"
+    tag: "Register"
     type: "rss"
     url: "https://www.theregister.com/headlines.atom"
-    category: "C3_TECHNEWS"
+    category: "NEWS"
     weight: 0.9
     enabled: true
 
   - name: "BleepingComputer"
+    tag: "BleepingComputer"
     type: "rss"
     url: "https://www.bleepingcomputer.com/feed/"
-    category: "C3_TECHNEWS"
-    weight: 1.0
+    category: "NEWS"
+    weight: 0.9
     enabled: true
 
   - name: "The New Stack"
+    tag: "New Stack"
     type: "rss"
     url: "https://thenewstack.io/feed/"
-    category: "C3_TECHNEWS"
+    category: "NEWS"
     weight: 1.0
+    enabled: true
+
+  - name: "BongThom Jobs"
+    max_age_hours: 36  # source gives date only, not time
+    type: "bongthom"
+    url: "https://www.bongthom.com/rss.xml"
+    category: "C2_JOBS"
+    weight: 1.2
     enabled: true
 
   - name: "Smart Axiata Careers"
@@ -156,7 +316,7 @@ sources:
     enabled: true
 
   - name: "JobNet IT Jobs"
-    type: "html_links"
+    type: "jobnet"
     url: "https://www.jobnet.com.kh/jobs/it-hardware-software/c-17"
     link_selector: "a[href^='/job/']"
     category: "C2_JOBS"
@@ -191,7 +351,21 @@ sources:
     max_age_hours: 36  # source gives date only, not time
     type: "camhr"
     url: "https://www.camhr.com/a/job"
-    pages: 3
+    pages: 10  # about 960 open jobs
+    category: "C2_JOBS"
+    weight: 1.0
+    enabled: true
+
+  - name: "HR Khmer"
+    type: "hrkhmer"
+    url: "https://hrkhmer.com/wp-json/wp/v2/jobs?per_page=20&_embed=wp:term"
+    category: "C2_JOBS"
+    weight: 1.1
+    enabled: true
+
+  - name: "HR Khmer (Telegram)"
+    type: "telegram_channel"
+    url: "https://t.me/s/hrkhmerjob"
     category: "C2_JOBS"
     weight: 1.0
     enabled: true

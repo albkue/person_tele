@@ -1,10 +1,9 @@
 import re
 from urllib.parse import urljoin
 
-import httpx
 from bs4 import BeautifulSoup
 
-from src.ingestion.base import Item, make_item
+from src.collectors.base import Collector, Item, make_item
 
 
 def parse_links(source: dict, html: str) -> list[Item]:
@@ -27,7 +26,8 @@ def parse_links(source: dict, html: str) -> list[Item]:
     return items
 
 
-def fetch(source: dict, client: httpx.Client) -> list[Item]:
-    r = client.get(source["url"])
-    r.raise_for_status()
-    return parse_links(source, r.text)
+class HtmlLinksCollector(Collector):
+    type = "html_links"
+
+    def collect(self) -> list[Item]:
+        return parse_links(self.source, self.get(self.source["url"]).text)

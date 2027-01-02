@@ -1,10 +1,9 @@
 from datetime import datetime
 
-import httpx
 from bs4 import BeautifulSoup
 
-from src.ingestion.base import Item, make_item
-from src.processing.normalize import to_utc_iso
+from src.collectors.base import Collector, Item, Job, make_item
+from src.processors.normalize import to_utc_iso
 
 
 def parse_channel(source: dict, html: str) -> list[Item]:
@@ -18,11 +17,15 @@ def parse_channel(source: dict, html: str) -> list[Item]:
         text = text_el.get_text(" ", strip=True)
         time_el = date_el.select_one("time")
         published = to_utc_iso(datetime.fromisoformat(time_el["datetime"])) if time_el else None
-        items.append(make_item(source, text[:120], date_el["href"], text[:300], published))
+        item = make_item(source, text[:120], date_el["href"], text[:300], published)
+        if isinstance(item, Job):
+            item.raw_text = text
+        items.append(item)
     return items
 
 
-def fetch(source: dict, client: httpx.Client) -> list[Item]:
-    r = client.get(source["url"])  # e.g. https://t.me/s/careersatcellcard
-    r.raise_for_status()
-    return parse_channel(source, r.text)
+class TelegramChannelCollector(Collector):
+    type = "telegram_channel"
+
+    def collect(self) -> list[Item]:
+        return parse_channel(self.source, self.get(self.source["url"]).text)  # t.me/s/<channel>

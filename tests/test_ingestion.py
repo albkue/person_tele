@@ -1,5 +1,5 @@
-from src.ingestion.html_links import parse_links
-from src.ingestion.telegram_web import parse_channel
+from src.collectors.html_links import parse_links
+from src.collectors.telegram_web import parse_channel
 
 SRC = {"name": "s", "category": "C2_JOBS", "url": "https://x.com/careers",
        "link_selector": "a[href^='/careers/']", "title_cut": r"\s*[✨🔥]"}
@@ -21,7 +21,7 @@ def test_telegram_channel_parse():
 
 
 def test_camhr_parse():
-    from src.ingestion.camhr import parse_jobs
+    from src.collectors.camhr import parse_jobs
     payload = {"data": {"result": [
         {"id": "1", "title": "Python Developer\t", "pubdate": "2026-12-14T00:00:00.000+0700",
          "employer": {"company": "Acme"}, "cities": "Phnom Penh"},

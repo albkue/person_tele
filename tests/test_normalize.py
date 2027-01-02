@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from src.processing.normalize import canonicalize_url, to_utc_iso, url_hash
+from src.processors.normalize import canonicalize_url, to_utc_iso, url_hash
 
 
 def test_strips_tracking_and_fragment():

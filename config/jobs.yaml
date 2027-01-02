@@ -1,0 +1,62 @@
+# Job filtering and scoring. Edit freely, no code change needed.
+# English keywords match whole words, any case (plural "s" included).
+# Short ALL-CAPS ones (IT, BI, AI, ML) must be capitals, so "it" does not count.
+# Khmer keywords match anywhere inside the text, because Khmer has no spaces.
+
+threshold: 2     # send jobs scoring at least this
+max_shown: 10    # visible in the message
+max_more: 5      # each job adds a button row, so keep this small
+# collapsed under "More"
+
+weights:
+  level_fit: 3
+  experienced: -4
+  experienced_years: 3   # asking this many years or more counts as experienced
+  skill: 1
+  skill_cap: 6
+  location: 1
+  salary: 1
+
+# checked against the title, first match wins, listed in display order
+tiers:
+  - name: data
+    emoji: "📊"
+    label: "Data"
+    score: 5
+    en: ["data engineer", "data engineering", "data analyst", "data scientist", "data science", "BI",
+         "business intelligence", "analytics", "data analytics", "ETL", "data pipeline", "database", "DBA",
+         "data warehouse", "machine learning", "ML", "AI", "computer vision", "MLOps"]
+    km: ["ទិន្នន័យ", "បញ្ញាសិប្បនិម្មិត"]
+  - name: software
+    emoji: "💻"
+    label: "Software"
+    score: 3
+    en: ["backend", "back-end", "back end", "software developer", "software engineer", "developer",
+         "devops", "API", "python", "java", "full stack", "full-stack", "fullstack"]
+    km: ["អភិវឌ្ឍន៍កម្មវិធី", "អ្នកសរសេរកម្មវិធី", "អភិវឌ្ឍន៍ប្រព័ន្ធ"]
+  - name: it
+    emoji: "🛠"
+    label: "IT"
+    score: 1
+    en: ["IT", "information technology", "ICT", "system", "programmer", "QA", "tester"]
+    km: ["ព័ត៌មានវិទ្យា", "កុំព្យូទ័រ", "អាយធី"]
+
+level:
+  title:   # +level_fit when in the title
+    en: ["intern", "internship", "trainee", "junior", "fresh graduate", "entry level", "entry-level",
+         "fresher", "graduate"]
+    km: ["កម្មសិក្សា", "ហាត់ការ", "ទើបបញ្ចប់ការសិក្សា"]
+  description:   # +level_fit when in the description
+    en: ["internship", "fresh graduate", "fresh graduates", "entry level", "entry-level"]
+    km: ["កម្មសិក្សា", "ទើបបញ្ចប់ការសិក្សា"]
+
+exclude:   # title only
+  en: ["senior", "sr", "lead", "manager", "head", "director", "chief", "principal", "architect",
+       "sales", "marketing", "teacher", "lecturer", "hardware repair", "repair technician", "data entry",
+       "business developer", "business development", "QA/QC", "QC"]
+  km: ["ប្រធាន", "អ្នកគ្រប់គ្រង", "ផ្នែកលក់", "ទីផ្សារ", "គ្រូបង្រៀន", "ជួសជុល", "បញ្ចូលទិន្នន័យ", "ប្រមូលទិន្នន័យ"]
+
+skills: ["SQL", "Python", "Spark", "Kafka", "Airflow", "dbt", "PostgreSQL", "MySQL", "Redis", "Docker",
+         "Power BI", "Tableau", "pandas", "FastAPI", "Spring Boot", "AWS", "Azure", "GCP"]
+
+locations: ["phnom penh", "remote", "ភ្នំពេញ"]

@@ -1,12 +1,16 @@
-import re
 from datetime import datetime, timezone
+
+from src.processors.keywords import first_match, found
 
 RECENCY_WINDOW_H = 48.0
 
 
-def _hits(text: str, keywords: list[str]) -> int:
-    # word-boundary match so "go" does not hit "google"
-    return sum(1 for k in keywords if re.search(rf"\b{re.escape(k.lower())}\b", text))
+def classify(row: dict, text: str, categories: dict) -> str | None:
+    """Trusted sources keep their category; the rest go to the first keyword match."""
+    if row["category"] in categories:
+        return row["category"]
+    return next((c for c, rule in categories.items()
+                 if first_match(text, rule.get("include_keywords", []))), None)
 
 
 def _recency(published_at: str | None, now: datetime) -> float:
@@ -18,8 +22,9 @@ def _recency(published_at: str | None, now: datetime) -> float:
 
 def select(rows: list[dict], categories: dict, weights: dict, max_total: int,
            now: datetime | None = None, max_age_hours: float | None = None,
-           source_age: dict | None = None, more_per_category: int = 0) -> list[dict]:
-    """Filter by keyword rules (include = any required, exclude = none allowed, boost = score only), score, cap per category then overall.
+           source_age: dict | None = None, more_per_category: int = 0,
+           exclude: list[str] | None = None, per_source: int | None = None) -> list[dict]:
+    """Drop stale and excluded items, categorise, score, then cap per source, category and overall.
 
     Items older than max_age_hours (per-source override in source_age) are dropped;
     age uses published_at, else first-seen fetched_at.
@@ -30,29 +35,29 @@ def select(rows: list[dict], categories: dict, weights: dict, max_total: int,
     Result is grouped by category in config order, shown first, best first within each.
     """
     now = now or datetime.now(timezone.utc)
-    by_cat: dict[str, list[dict]] = {c: [] for c in categories}
+    scored = []
     for r in rows:
-        rule = categories.get(r["category"])
-        if rule is None:
-            continue
         ts = r.get("published_at") or r.get("fetched_at")
         if max_age_hours is not None and ts:
             limit = (source_age or {}).get(r["source_name"], max_age_hours)
             if (now - datetime.fromisoformat(ts)).total_seconds() / 3600 > limit:
                 continue
-        text = f"{r['title']} {r.get('summary') or ''}".lower()
-        if _hits(text, rule.get("exclude_keywords", [])):
+        text = f"{r['title']} {r.get('summary') or ''}"
+        if first_match(text, exclude or []):
             continue
-        include = rule.get("include_keywords", [])
-        hits = _hits(text, include)
-        if include and not hits:
+        cat = classify(r, text, categories)
+        if cat is None:
             continue
-        hits += _hits(text, rule.get("boost_keywords", []))  # score only, never required
+        hits = sum(found(text, k) for k in categories[cat].get("include_keywords", []))
         score = (_recency(ts, now) + hits) * weights.get(r["source_name"], 1.0)
-        by_cat[r["category"]].append({**r, "score": score})
+        scored.append({**r, "category": cat, "score": score})
 
-    for items in by_cat.values():
-        items.sort(key=lambda x: x["score"], reverse=True)
+    by_cat: dict[str, list[dict]] = {c: [] for c in categories}
+    used: dict[str, int] = {}
+    for r in sorted(scored, key=lambda x: x["score"], reverse=True):
+        used[r["source_name"]] = used.get(r["source_name"], 0) + 1
+        if per_source is None or used[r["source_name"]] <= per_source:
+            by_cat[r["category"]].append(r)
 
     # Round-robin so every category gets visible slots (scores are not comparable across categories).
     shown: dict[str, list[dict]] = {c: [] for c in categories}
