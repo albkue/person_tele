@@ -4,9 +4,9 @@ compatibility_date = "2026-12-01"
 
 [[kv_namespaces]]
 binding = "INBOX"
-id = "PUT_YOUR_KV_NAMESPACE_ID_HERE"   # npx wrangler kv namespace create INBOX
+id = "a9c258326f3a44deac252dc0c935f0c7"
 
 [vars]
-GITHUB_REPO = "OWNER/REPO"
+GITHUB_REPO = "albkue/person_tele"
 # TELEGRAM_CHAT_ID, TELEGRAM_BOT_TOKEN, GITHUB_TOKEN, WEBHOOK_SECRET, WORKER_SECRET, OWNER_ID (optional):
 # set each with `npx wrangler secret put NAME`, never in this file
