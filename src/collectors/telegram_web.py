@@ -3,8 +3,8 @@ from datetime import datetime
 import httpx
 from bs4 import BeautifulSoup
 
-from src.ingestion.base import Item, make_item
-from src.processing.normalize import to_utc_iso
+from src.collectors.base import Item, make_item
+from src.processors.normalize import to_utc_iso
 
 
 def parse_channel(source: dict, html: str) -> list[Item]:

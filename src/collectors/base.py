@@ -1,7 +1,7 @@
 import time
 from dataclasses import dataclass
 
-from src.processing.normalize import canonicalize_url, url_hash
+from src.processors.normalize import canonicalize_url, url_hash
 
 
 @dataclass

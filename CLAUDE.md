@@ -16,10 +16,10 @@ Source of truth for scope: `news_digest_requirements.md` and `tech_stack_and_arc
 ## Layout
 
 - `src/main.py` orchestrator. Per-source try/except: one failing source never aborts the run.
-- `src/ingestion/` fetchers (`rss`, `json_api`), `base.py` has `Item`, `make_item`, `with_retry`.
-- `src/processing/` `normalize.py` (URL canonicalize, hash, UTC), `ranker.py` (filter, score, caps).
-- `src/delivery/` `formatter.py` (one message per category, one line per item, collapsed "More" blockquote, HTML escape), `telegram.py` (Bot API).
-- `src/storage.py` SQLite: `items`, `source_health`, `run_logs`.
+- `src/collectors/` fetchers (`rss`, `json_api`), `base.py` has `Item`, `make_item`, `with_retry`.
+- `src/processors/` `normalize.py` (URL canonicalize, hash, UTC), `ranker.py` (filter, score, caps).
+- `src/notifiers/` `formatter.py` (one message per category, one line per item, collapsed "More" blockquote, HTML escape), `telegram.py` (Bot API).
+- `src/storage/` SQLite: `items`, `source_health`, `run_logs`.
 - `config/sources.yaml` sources, keywords, weights, caps. Add a source here only, no code change.
 
 ## Rules

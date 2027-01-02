@@ -1,4 +1,4 @@
-from src.ingestion.base import Item
+from src.collectors.base import Item
 from src.storage import Storage
 
 

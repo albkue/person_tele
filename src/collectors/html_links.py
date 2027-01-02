@@ -4,7 +4,7 @@ from urllib.parse import urljoin
 import httpx
 from bs4 import BeautifulSoup
 
-from src.ingestion.base import Item, make_item
+from src.collectors.base import Item, make_item
 
 
 def parse_links(source: dict, html: str) -> list[Item]:

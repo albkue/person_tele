@@ -2,8 +2,8 @@ from datetime import datetime
 
 import httpx
 
-from src.ingestion.base import Item, make_item
-from src.processing.normalize import to_utc_iso
+from src.collectors.base import Item, make_item
+from src.processors.normalize import to_utc_iso
 
 API = "https://api.camhr.com/v1.0.0/jobs/simple/page-query"
 JOB_URL = "https://www.camhr.com/a/job/{}"

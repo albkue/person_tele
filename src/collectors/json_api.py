@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 
 import httpx
 
-from src.ingestion.base import Item, make_item
-from src.processing.normalize import to_utc_iso
+from src.collectors.base import Item, make_item
+from src.processors.normalize import to_utc_iso
 
 HN_ITEM = "https://hacker-news.firebaseio.com/v0/item/{}.json"
 HN_PAGE = "https://news.ycombinator.com/item?id={}"

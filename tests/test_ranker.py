@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from src.processing.ranker import select
+from src.processors.ranker import select
 
 NOW = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
 CATS = {

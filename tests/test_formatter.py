@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from src.delivery.formatter import TG_LIMIT, build_messages
+from src.notifiers.formatter import TG_LIMIT, build_messages
 
 CATS = {"A": {"label": "Tech <&>", "emoji": "💻"}, "B": {"label": "Jobs", "emoji": "💼"},
         "E": {"label": "Empty", "emoji": "🏢"}}

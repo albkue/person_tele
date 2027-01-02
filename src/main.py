@@ -8,11 +8,11 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from src.config import load_config
-from src.delivery import telegram
-from src.delivery.formatter import build_messages
-from src.ingestion import camhr, html_links, json_api, rss, telegram_web
-from src.ingestion.base import with_retry
-from src.processing.ranker import select
+from src.notifiers import telegram
+from src.notifiers.formatter import build_messages
+from src.collectors import camhr, html_links, json_api, rss, telegram_web
+from src.collectors.base import with_retry
+from src.processors.ranker import select
 from src.storage import Storage
 
 log = logging.getLogger("digest")
